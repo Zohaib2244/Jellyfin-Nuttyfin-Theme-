@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clock, endsAt, minutesToTicks, parseDate, relativeTime, runtime, ticksToMinutes } from '../src/lib/format';
+import { clock, endsAt, minutesToTicks, parseDate, relativeTime, runtime, ticksToMinutes, watchTime } from '../src/lib/format';
+import { dayBars } from '../src/pages/requests/model';
 
 describe('runtime', () => {
   it.each([[0, '0 min'], [45, '45 min'], [60, '1 h'], [100, '1 h 40 min'], [125, '2 h 05 min'], [119.6, '2 h']])('%s -> %s', (m, s) => expect(runtime(m)).toBe(s));
@@ -43,5 +44,16 @@ describe('ticks and dates', () => {
     expect(parseDate('2026-11-15T09:44:19.4178445Z')?.toISOString()).toBe('2026-11-15T09:44:19.417Z');
     expect(parseDate('garbage')).toBeNull();
     expect(parseDate(undefined)).toBeNull();
+  });
+});
+
+describe('person stats helpers', () => {
+  it('watchTime in plain words', () => {
+    expect([0, 20, 90, 2700, 12_000, 40_000, 90_000].map(watchTime)).toEqual(['0 min', 'under a minute', '2 min', '45 min', '3 h 20 min', '11 h 7 min', '25 h']);
+  });
+  it('dayBars scales to the busiest day and keeps tiny days visible', () => {
+    const b = dayBars([{ day: 'a', seconds: 0 }, { day: 'b', seconds: 100 }, { day: 'c', seconds: 3600 }]);
+    expect(b.map(x => x.pct)).toEqual([0, 6, 100]);
+    expect(dayBars([{ day: 'a', seconds: 0 }])[0]?.pct).toBe(0);
   });
 });

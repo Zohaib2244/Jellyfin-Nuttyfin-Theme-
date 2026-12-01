@@ -64,7 +64,7 @@ function toDesk(r: SeerrRequest): DeskRequest {
   const downloads = r.state === 'downloading'
     ? [{ percent: r.progress ?? 30, eta: new Date(NOW + (100 - (r.progress ?? 30)) * 90e3).toISOString(), ...(r.mediaType === 'tv' ? { label: 'S1E4' } : {}) }]
     : [];
-  return { ...r, requestStatus, mediaStatus, downloads, updatedAt: r.state === 'requested' ? r.createdAt : new Date(new Date(r.createdAt).getTime() + 3600e3).toISOString() };
+  return { ...r, requestedByJfId: r.requestedById != null ? `demo-user-${r.requestedById}` : undefined, requestStatus, mediaStatus, downloads, updatedAt: r.state === 'requested' ? r.createdAt : new Date(new Date(r.createdAt).getTime() + 3600e3).toISOString() };
 }
 
 /** Extra people, requests and search results so every list state can be seen. Called once by the demo backend. */
@@ -258,7 +258,7 @@ export function createDemoDesk(ctx: DemoDeskCtx): DemoDesk {
     requestReview: async (id: number): Promise<RequestReview | null> => {
       await sleep(150);
       const r = ctx.requests.find(x => x.id === id);
-      return r ? { id: r.id, mediaType: r.mediaType, tmdbId: r.tmdbId, is4k: !!r.is4k, seasons: r.seasons ?? [], requestedBy: r.requestedBy } : null;
+      return r ? { id: r.id, mediaType: r.mediaType, tmdbId: r.tmdbId, is4k: !!r.is4k, seasons: r.seasons ?? [], requestedBy: r.requestedBy, requestedByJfId: `demo-user-${r.requestedById}` } : null;
     },
     approveRequest: async (id: number, edits?: ApproveEdits): Promise<void> => {
       await sleep(250);

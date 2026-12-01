@@ -4,7 +4,7 @@
  * `?nohelper=1` pretends the service is not installed, to see the silent fallbacks.
  */
 import type {
-  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, DeleteStepResult, HelperApi, HelperHealth, NutbotPick, NutbotReply, NutbotTurn,
+  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, DeleteStepResult, HelperApi, HelperHealth, NutbotPick, NutbotReply, NutbotTurn, UserStats,
 } from './desk-types';
 import { ApiError } from './http';
 import type { Episode, Title } from './types';
@@ -25,7 +25,7 @@ const off = (): boolean => typeof location !== 'undefined' && new URLSearchParam
 const hash = (s: string): number => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
 export function createDemoHelper(ctx: DemoHelperCtx): HelperApi {
-  const health: HelperHealth = { ok: true, version: 'demo', features: { calendar: true, nutbot: true, delete: true, deleteEnabled: true } };
+  const health: HelperHealth = { ok: true, version: 'demo', features: { calendar: true, nutbot: true, delete: true, deleteEnabled: true, stats: true } };
 
   const plan = (id: string): DeletePlan => {
     const t = ctx.titleById(id);
@@ -101,6 +101,25 @@ export function createDemoHelper(ctx: DemoHelperCtx): HelperApi {
     chat: async (messages, _context) => {
       if (off()) throw new ApiError(503, 'server', 'down');
       return chat(messages);
+    },
+    userStats: async (id: string): Promise<UserStats | null> => {
+      if (off() || !ctx.isAdmin()) return null;
+      await sleep(300);
+      const h = hash(id);
+      const titles = ctx.titles();
+      const pick = (k: number): Title | undefined => titles[(h + k * 7) % Math.max(1, titles.length)];
+      const now = Date.now();
+      const days = Array.from({ length: 14 }, (_, i) => ({ day: new Date(now - (13 - i) * 864e5).toISOString().slice(0, 10), seconds: ((h >> i) & 3) === 0 ? 0 : (((h >> (i + 3)) % 5) + 1) * 1500 }));
+      days[13] = { day: days[13]?.day ?? '', seconds: 2400 }; // watched today, so "last watched 3 h ago" is true
+      const last7 = days.slice(7).reduce((n, d) => n + d.seconds, 0);
+      const ks = [1, 2, 3, 4, 5].map(pick).filter((t): t is Title => !!t);
+      return {
+        userId: id, name: 'Demo viewer', plays: 41 + (h % 30), seconds: 180_000 + (h % 90_000), last7Seconds: last7, last30Seconds: last7 * 3 + 9000,
+        lastWatchedAt: new Date(now - 3 * 3600e3).toISOString(), days,
+        top: ks.map((t, i) => ({ title: t.name, kind: t.kind === 'series' ? 'show' as const : 'film' as const, plays: 12 - i * 2, seconds: 30_000 - i * 5000, jellyfinId: t.id })),
+        recent: ks.slice(0, 4).map((t, i) => ({ title: t.name, ...(t.kind === 'series' ? { detail: `S1E${i + 2} · Chapter ${i + 2}` } : {}), at: new Date(now - (i * 20 + 3) * 3600e3).toISOString(), seconds: 1200 + i * 900, jellyfinId: t.id })),
+        clients: [{ name: 'Chrome', plays: 28 }, { name: 'Jellyfin Android', plays: 9 }],
+      };
     },
     deletePlan: async (id: string) => {
       if (!ctx.isAdmin()) throw new ApiError(403, 'forbidden', 'Admin only');

@@ -199,3 +199,9 @@ export function qualityName(profileId: number | undefined, list: ReadonlyArray<{
   const p = list?.find(x => x.id === profileId);
   return p ? friendlyQuality(p.name) : '';
 }
+
+/** Bars for the last 14 days, as percentages of the busiest day (a quiet person still gets visible bars). */
+export function dayBars(days: ReadonlyArray<{ day: string; seconds: number }>): Array<{ day: string; seconds: number; pct: number }> {
+  const max = Math.max(0, ...days.map(d => d.seconds));
+  return days.map(d => ({ ...d, pct: max === 0 ? 0 : Math.max(d.seconds > 0 ? 6 : 0, Math.round((d.seconds / max) * 100)) }));
+}

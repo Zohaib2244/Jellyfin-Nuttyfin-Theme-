@@ -106,6 +106,8 @@ export interface RowCtx {
   now: Date;
   /** title facts are still loading for this row */
   loading: boolean;
+  /** the owner may open a person's viewing stats from the name (helper + Jellystat are set up) */
+  stats?: boolean;
 }
 
 /** One request: poster, title, who and when, the stepper with its plain line, and what this person may do with it. */
@@ -129,7 +131,7 @@ export function requestRow(r: DeskRequest, s: Stage, c: RowCtx): SafeHtml {
     </button>
     <div class="rq-body">
       <h3><button type="button" class="rq-tlink ${r.title ? '' : 'loading'}" data-open="${r.tmdbId}" data-type="${r.mediaType}" data-title="${r.title}">${title}</button></h3>
-      <p class="rq-meta">${meta}${who ? html` · <span class="rq-who">asked by ${who === 'You' ? 'you' : who}</span>` : s.id === 'requested' || !when ? '' : ` · asked ${when}`}</p>
+      <p class="rq-meta">${meta}${who ? html` · ${c.stats && r.requestedByJfId && who !== 'You' ? html`<button type="button" class="rq-who rq-whobtn" data-person="${r.requestedByJfId}" data-pname="${who}" aria-label="${who}: what they watch">asked by ${who}</button>` : html`<span class="rq-who">asked by ${who === 'You' ? 'you' : who}</span>`}` : s.id === 'requested' || !when ? '' : ` · asked ${when}`}</p>
       ${stepper(s)}
       <p class="rq-line ${s.id}">${s.id === 'removed' ? ic('x') : ''}${s.line}</p>
       ${s.id === 'downloading' && s.percent != null ? html`<span class="prog rq-prog" role="progressbar" aria-label="${named} downloaded" aria-valuenow="${s.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${s.percent}%"></i></span>` : ''}

@@ -90,7 +90,7 @@ interface RawMedia {
   seasons?: Array<{ seasonNumber: number; status?: number }>;
   requests?: Array<{ id: number; status: number; is4k?: boolean; requestedBy?: { id?: number }; seasons?: Array<{ seasonNumber: number; status?: number }> }>;
 }
-interface RawUser { id?: number; displayName?: string; jellyfinUsername?: string; username?: string }
+interface RawUser { id?: number; displayName?: string; jellyfinUsername?: string; username?: string; jellyfinUserId?: string }
 interface RawRequest {
   id: number; status: number; createdAt?: string; updatedAt?: string; type?: string; is4k?: boolean;
   seasons?: Array<{ seasonNumber: number }>; media?: RawMedia; requestedBy?: RawUser;
@@ -243,7 +243,7 @@ export function mapRequest(r: RawRequest, d?: { title?: string; name?: string; r
     seasons: r.seasons?.map(s => s.seasonNumber), progress: state === 'downloading' ? pct : undefined,
     jellyfinId: (r.is4k ? media?.jellyfinMediaId4k : media?.jellyfinMediaId) || undefined,
     failed: r.status === 4 || undefined, partial: mStatus === 4 || undefined, is4k: r.is4k || undefined,
-    profileId: r.profileId ?? undefined,
+    profileId: r.profileId ?? undefined, requestedByJfId: r.requestedBy?.jellyfinUserId || undefined,
   };
 }
 
@@ -253,6 +253,7 @@ export function reviewOf(r: RawRequest): RequestReview {
   return {
     id: r.id, mediaType: tv ? 'tv' : 'movie', tmdbId: r.media?.tmdbId ?? 0, is4k: !!r.is4k,
     seasons: (r.seasons ?? []).map(s => s.seasonNumber).sort((a, b) => a - b), requestedBy: nameOf(r.requestedBy),
+    ...(r.requestedBy?.jellyfinUserId ? { requestedByJfId: r.requestedBy.jellyfinUserId } : {}),
     ...(r.profileId != null ? { profileId: r.profileId } : {}), ...(r.serverId != null ? { serverId: r.serverId } : {}),
     ...(r.rootFolder ? { rootFolder: r.rootFolder } : {}), ...(r.languageProfileId != null ? { languageProfileId: r.languageProfileId } : {}),
     ...(r.tags?.length ? { tags: r.tags } : {}),

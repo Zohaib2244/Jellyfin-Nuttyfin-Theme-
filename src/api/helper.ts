@@ -6,7 +6,7 @@
  */
 import { currentAuthHeader } from './auth';
 import type {
-  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, HelperApi, HelperHealth, NutbotReply, NutbotTurn,
+  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, HelperApi, HelperHealth, NutbotReply, NutbotTurn, UserStats,
 } from './desk-types';
 import { createHttp, type Http } from './http';
 import { tabStore } from '../lib/storage';
@@ -59,6 +59,15 @@ export class HelperClient implements HelperApi {
     const r = await this.http<NutbotReply>('/nutbot/chat', { method: 'POST', body: { messages, context }, signal, timeoutMs: 40_000 });
     if (!r || typeof r.reply !== 'string') throw new Error('NutBot helper gave no reply');
     return { reply: r.reply, picks: Array.isArray(r.picks) ? r.picks : [] };
+  }
+
+  async userStats(jellyfinUserId: string): Promise<UserStats | null> {
+    const h = await this.health();
+    if (!h?.features.stats) return null;
+    try {
+      const r = await this.http<UserStats>('/stats/user', { query: { userId: jellyfinUserId }, timeoutMs: 25_000 });
+      return r && typeof r.plays === 'number' ? r : null;
+    } catch { return null; }
   }
 
   deletePlan(jellyfinId: string): Promise<DeletePlan> {

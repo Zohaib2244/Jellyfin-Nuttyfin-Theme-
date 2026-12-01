@@ -61,3 +61,13 @@ export function parseDate(v: string | null | undefined): Date | null {
   const d = new Date(v.replace(/(\.\d{3})\d+/, '$1'));
   return Number.isNaN(d.getTime()) ? null : d;
 }
+
+/** Watched time in plain words: "45 min", "3 h 20 min", "12 h". Zero is "0 min". */
+export function watchTime(seconds: number): string {
+  const min = Math.round(Math.max(0, seconds) / 60);
+  if (min <= 0) return seconds > 0 ? 'under a minute' : '0 min';
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m === 0 || h >= 20 ? `${h} h` : `${h} h ${m} min`;
+}

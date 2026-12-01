@@ -12,6 +12,7 @@ import { ic } from '../common/icons';
 import type { PageContext } from '../types';
 import { countOpenRequests } from '../../state/openRequests';
 import { openProblemDialog } from './problems';
+import { openPersonStats } from './person';
 import { openApproveReview } from './review';
 import { GROUPS, requestStage, type Stage, type StageGroup } from './stage';
 import { issueRow, requestRow, skeletonRows } from './ui';
@@ -44,6 +45,7 @@ export function mountList(el: HTMLElement, env: ListEnv): ListPanel {
     expanded: new Set<StageGroup>(),
     issues: [] as SeerrIssue[],
     loaded: false,
+    stats: false,
   };
   let alive = true;
   const key = (r: Pick<DeskRequest, 'mediaType' | 'tmdbId'>): string => `${r.mediaType}:${r.tmdbId}`;
@@ -105,7 +107,7 @@ export function mountList(el: HTMLElement, env: ListEnv): ListPanel {
       groupsEl.innerHTML = quiet(st.items.length ? 'Nobody matches that filter.' : admin ? 'Nobody has asked for anything yet. Find something on the Discover tab.' : 'You have not asked for anything yet. Find something on the Discover tab and press Request.');
       return;
     }
-    const rc = { caps, showWho: admin && !st.person, now };
+    const rc = { caps, showWho: admin && !st.person, now, stats: st.stats };
     const groups = GROUPS.filter(g => st.filter === 'all' || st.filter === g.id);
     groupsEl.innerHTML = groups.map(g => {
       let rows = list.filter(r => stages.get(r.id)?.group === g.id);
@@ -208,8 +210,10 @@ export function mountList(el: HTMLElement, env: ListEnv): ListPanel {
     const open = t.closest<HTMLElement>('[data-open]');
     if (open) { env.open({ tmdbId: Number(open.dataset.open), mediaType: open.dataset.type === 'tv' ? 'tv' : 'movie', title: open.dataset.title || undefined }); return; }
     if (t.closest('#rqreport')) { openProblemDialog({ backend: ctx.backend, ownerName: 'The server owner', isOwner: caps.perms.isAdmin, onSent: () => { void loadIssues(); } }); return; }
+    const person = t.closest<HTMLElement>('[data-person]');
+    if (person && admin) { openPersonStats(ctx.backend, { name: person.dataset.pname || 'Someone', jellyfinId: person.dataset.person as string }); return; }
     const act = t.closest<HTMLButtonElement>('[data-act]');
-    if (act?.dataset.act === 'approve') { const r = st.items.find(x => x.id === Number(act.dataset.id)); if (r && admin) openApproveReview({ backend: ctx.backend, caps, toast: m => ctx.shell.toast(m, 'check'), onDone: () => { void load(); } }, r); return; }
+    if (act?.dataset.act === 'approve') { const r = st.items.find(x => x.id === Number(act.dataset.id)); if (r && admin) openApproveReview({ backend: ctx.backend, caps, stats: st.stats, toast: m => ctx.shell.toast(m, 'check'), onDone: () => { void load(); } }, r); return; }
     if (act) void decide(act);
   });
   personSel?.addEventListener('change', () => { st.person = personSel.value; st.personSet = true; env.setQuery({ person: st.person || 'all' }); paint(); });
@@ -238,6 +242,8 @@ export function mountList(el: HTMLElement, env: ListEnv): ListPanel {
   groupsEl.setAttribute('aria-busy', 'true');
   void load();
   void loadIssues();
+  // person stats are an owner-only extra: only ask the helper whether it has them when there is an owner to show them to
+  if (admin) void ctx.backend.helper.health().then(h => { if (alive && h?.features.stats) { st.stats = true; if (st.loaded) paint(); } });
   const poll = window.setInterval(() => {
     if (document.hidden || document.querySelector('.scrim') || !st.items.some(r => r.downloads.length || r.requestStatus === 1)) return;
     void load();

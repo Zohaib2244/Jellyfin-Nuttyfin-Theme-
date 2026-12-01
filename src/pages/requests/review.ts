@@ -10,12 +10,15 @@ import { html, type SafeHtml } from '../../lib/html';
 import { nutbot } from '../../ui/nutbot';
 import { openDialog, type DialogHandle } from '../common/dialog';
 import { ic } from '../common/icons';
+import { openPersonStats } from './person';
 import { approveLabel, qualityChoices, reviewEdits, reviewStartProfile } from './model';
 import { metaOf, posterOf } from './ui';
 
 export interface ReviewEnv {
   backend: Backend;
   caps: SeerrCapabilities;
+  /** the helper can show a person's viewing stats */
+  stats?: boolean;
   toast(message: string): void;
   /** After the request was approved (or declined): reload the list. */
   onDone(): void;
@@ -61,7 +64,8 @@ export function openApproveReview(env: ReviewEnv, r: DeskRequest): DialogHandle 
   })}</ul></div>`;
 
     const next = html`<div class="rq-step2">
-      <div class="head">${posterOf({ ...r, title: named }, 185)}<div><p class="rq-stepno">Say yes</p><h2 id="rvh" tabindex="-1" data-autofocus>Approve ${named}</h2><p class="lead">${[metaOf(r.mediaType, r.year), cur.requestedBy ? `asked by ${cur.requestedBy}` : '', cur.is4k ? '4K' : ''].filter(Boolean).join(' · ')}</p></div></div>
+      <div class="head">${posterOf({ ...r, title: named }, 185)}<div><p class="rq-stepno">Say yes</p><h2 id="rvh" tabindex="-1" data-autofocus>Approve ${named}</h2><p class="lead">${[metaOf(r.mediaType, r.year), cur.requestedBy ? `asked by ${cur.requestedBy}` : '', cur.is4k ? '4K' : ''].filter(Boolean).join(' · ')}</p>
+        ${env.stats && cur.requestedByJfId ? html`<button class="btn sm ghost" type="button" id="rv-who">${ic('info')}What does ${cur.requestedBy || 'they'} watch?</button>` : ''}</div></div>
       ${tv && cur.seasons.length ? seasonsBlock() : html`<p class="rq-plain">${ic('film')}<span>${tv ? 'The whole show will be downloaded.' : 'The film will be downloaded as soon as a copy can be found.'}</span></p>`}
       ${profiles ? html`<div class="blk"><label class="lbl" for="rv-q">Quality</label>
         <select id="rv-q" class="rq-select">${choices.map(c => html`<option value="${c.value}" ${c.value === st.profile ? 'selected' : ''}>${c.label}</option>`)}</select>
@@ -94,7 +98,8 @@ export function openApproveReview(env: ReviewEnv, r: DeskRequest): DialogHandle 
     };
     dlg.body.onclick = e => {
       if (!(e.target instanceof Element)) return;
-      if (e.target.closest('#rv-go') && !go.disabled) void decide(true);
+      if (e.target.closest('#rv-who') && cur.requestedByJfId) openPersonStats(env.backend, { name: cur.requestedBy || 'They', jellyfinId: cur.requestedByJfId });
+      else if (e.target.closest('#rv-go') && !go.disabled) void decide(true);
       else if (e.target.closest('#rv-no')) void decide(false);
     };
 

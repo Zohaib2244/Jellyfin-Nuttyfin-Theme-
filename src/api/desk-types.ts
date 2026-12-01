@@ -127,6 +127,24 @@ export interface DeskRequest extends SeerrRequest {
   updatedAt?: string;
   /** the quality profile chosen for this request (absent = the server's usual one) */
   profileId?: number;
+  /** the asker's Jellyfin user id (for the owner's person stats) */
+  requestedByJfId?: string;
+}
+
+/** One person's viewing, from the helper (Jellystat). Seconds are watched time. */
+export interface UserStats {
+  userId: string;
+  name?: string;
+  plays: number;
+  seconds: number;
+  last7Seconds: number;
+  last30Seconds: number;
+  lastWatchedAt?: string;
+  days: Array<{ day: string; seconds: number }>;
+  top: Array<{ title: string; kind: 'show' | 'film'; plays: number; seconds: number; jellyfinId?: string }>;
+  recent: Array<{ title: string; detail?: string; at: string; seconds: number; jellyfinId?: string }>;
+  clients: Array<{ name: string; plays: number }>;
+  truncated?: boolean;
 }
 
 /** A pending request exactly as Seerr stores it, for the owner's review before approving. Editing one must send the
@@ -139,6 +157,7 @@ export interface RequestReview {
   /** TV: the seasons asked for (empty for a film) */
   seasons: number[];
   requestedBy: string;
+  requestedByJfId?: string;
   profileId?: number;
   serverId?: number;
   rootFolder?: string;
@@ -255,7 +274,7 @@ export interface SeerrDeskApi {
 }
 
 /* ── Helper service ── */
-export interface HelperHealth { ok: boolean; version: string; features: { calendar: boolean; nutbot: boolean; delete: boolean; deleteEnabled: boolean } }
+export interface HelperHealth { ok: boolean; version: string; features: { calendar: boolean; nutbot: boolean; delete: boolean; deleteEnabled: boolean; /** person stats from Jellystat (absent on an older helper) */ stats?: boolean } }
 
 export interface CalendarEntry {
   kind: 'episode' | 'movie';
@@ -318,6 +337,8 @@ export interface HelperApi {
   calendar(days?: number): Promise<CalendarEntry[]>;
   /** Remote NutBot brain. Rejects when the CLI is unavailable so the caller can fall back to the local brain. */
   chat(messages: NutbotTurn[], context: Record<string, unknown>, signal?: AbortSignal): Promise<NutbotReply>;
+  /** Owner only: one person's viewing. null when the helper, Jellystat or the key is not there. */
+  userStats(jellyfinUserId: string): Promise<UserStats | null>;
   /** Admin only. */
   deletePlan(jellyfinId: string): Promise<DeletePlan>;
   deleteExecute(input: { jellyfinId: string; mode: DeleteMode; confirm: string; dryRun?: boolean }): Promise<DeleteResult>;
