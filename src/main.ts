@@ -11,9 +11,11 @@ import { initMotion } from './lib/motion-dom';
 import { Router } from './router';
 import { routes } from './routes';
 import { mountShell } from './ui/shell/shell';
+import { initTv } from './ui/tv';
 
 async function boot(): Promise<void> {
   installImageFallback();
+  initTv();
   const backend = await createBackend();
   if (backend.mode === 'demo') document.documentElement.dataset.demo = '';
 
