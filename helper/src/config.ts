@@ -8,9 +8,11 @@ export interface Config {
   sonarrUrl: string;
   radarrUrl: string;
   qbtUrl: string;
+  jellystatUrl: string;
   sonarrKey: string;
   radarrKey: string;
   seerrKey: string;
+  jellystatKey: string;
   qbtUser: string;
   qbtPass: string;
   /** container path -> host path, longest container path first */
@@ -53,9 +55,11 @@ export function loadConfig(e: Env): Config {
     sonarrUrl: url(e, 'NUTFIN_SONARR_URL', 'http://127.0.0.1:8989'),
     radarrUrl: url(e, 'NUTFIN_RADARR_URL', 'http://127.0.0.1:7878'),
     qbtUrl: url(e, 'NUTFIN_QBT_URL', 'http://127.0.0.1:8080'),
+    jellystatUrl: url(e, 'NUTFIN_JELLYSTAT_URL', 'http://127.0.0.1:8090'),
     sonarrKey: str(e, 'NUTFIN_SONARR_KEY'),
     radarrKey: str(e, 'NUTFIN_RADARR_KEY'),
     seerrKey: str(e, 'NUTFIN_SEERR_KEY'),
+    jellystatKey: str(e, 'NUTFIN_JELLYSTAT_KEY'),
     qbtUser: str(e, 'NUTFIN_QBT_USER'),
     qbtPass: str(e, 'NUTFIN_QBT_PASS'),
     pathMaps: parsePathMaps(str(e, 'NUTFIN_PATH_MAPS')),

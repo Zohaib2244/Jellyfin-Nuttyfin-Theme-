@@ -10,6 +10,7 @@ import { RateLimiter } from './ratelimit.ts';
 import { calendar } from './routes/calendar.ts';
 import { deleteExecute, deletePlan } from './routes/delete.ts';
 import { ChatService } from './routes/nutbot.ts';
+import { userStats } from './routes/stats.ts';
 
 export const VERSION = '0.1.0';
 const PREFIX = '/nutfin-api';
@@ -25,10 +26,11 @@ export function createApp(cfg: Config, deps: Deps): (req: Req) => Promise<Res> {
       method: 'GET',
       run: async () => json(200, {
         ok: true, version: VERSION,
-        features: { calendar: !!cfg.sonarrKey, nutbot: true, delete: !!(cfg.radarrKey || cfg.sonarrKey), deleteEnabled: cfg.allowDelete },
+        features: { calendar: !!cfg.sonarrKey, stats: !!cfg.jellystatKey, nutbot: true, delete: !!(cfg.radarrKey || cfg.sonarrKey), deleteEnabled: cfg.allowDelete },
       }),
     },
     '/calendar': { method: 'GET', run: calendar },
+    '/stats/user': { method: 'GET', admin: true, run: userStats },
     '/nutbot/chat': { method: 'POST', run: ctx => chat.handle(ctx) },
     '/delete/plan': { method: 'POST', admin: true, run: deletePlan },
     '/delete/execute': { method: 'POST', admin: true, run: deleteExecute },
