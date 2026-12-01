@@ -170,7 +170,8 @@ export class SeerrClient implements SeerrApi {
   requestsPage(...a: Parameters<SeerrApi['requestsPage']>): ReturnType<SeerrApi['requestsPage']> { return this.desk.requestsPage(...a); }
   createRequest(...a: Parameters<SeerrApi['createRequest']>): ReturnType<SeerrApi['createRequest']> { return this.desk.createRequest(...a); }
   cancelRequest(id: number): Promise<void> { return this.desk.cancelRequest(id); }
-  approveRequest(id: number): Promise<void> { return this.desk.approveRequest(id); }
+  approveRequest(...a: Parameters<SeerrApi['approveRequest']>): ReturnType<SeerrApi['approveRequest']> { return this.desk.approveRequest(...a); }
+  requestReview(...a: Parameters<SeerrApi['requestReview']>): ReturnType<SeerrApi['requestReview']> { return this.desk.requestReview(...a); }
   declineRequest(id: number): Promise<void> { return this.desk.declineRequest(id); }
   issues(...a: Parameters<SeerrApi['issues']>): ReturnType<SeerrApi['issues']> { return this.desk.issues(...a); }
   allRequests(...a: Parameters<SeerrApi['allRequests']>): ReturnType<SeerrApi['allRequests']> { return this.desk.allRequests(...a); }

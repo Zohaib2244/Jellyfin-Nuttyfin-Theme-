@@ -5,8 +5,8 @@
  * Shapes verified against Seerr 3.5.1 (tests/fixtures/seerr/*.json).
  */
 import type {
-  BrowseQuery, CastMember, GenreName, DeskRequest, DeskRequestInput, DiscoverItem, DiscoverPage, DiscoverRail, DownloadInfo, GenreTile, QualityProfile, RequestFailureInfo, RequestFilter,
-  RequestScope, RequestsPage, SeasonInfo, SeerrCapabilities, SeerrDeskApi, SeerrDetail, SeerrIssue, SeerrPerms, TitleFacts,
+  ApproveEdits, BrowseQuery, CastMember, GenreName, DeskRequest, DeskRequestInput, DiscoverItem, DiscoverPage, DiscoverRail, DownloadInfo, GenreTile, QualityProfile, RequestFailureInfo, RequestFilter,
+  RequestReview, RequestScope, RequestsPage, SeasonInfo, SeerrCapabilities, SeerrDeskApi, SeerrDetail, SeerrIssue, SeerrPerms, TitleFacts,
 } from './desk-types';
 import { ApiError, type Http } from './http';
 import { downloadPercent, mediaState } from './seerr';
@@ -94,6 +94,7 @@ interface RawUser { id?: number; displayName?: string; jellyfinUsername?: string
 interface RawRequest {
   id: number; status: number; createdAt?: string; updatedAt?: string; type?: string; is4k?: boolean;
   seasons?: Array<{ seasonNumber: number }>; media?: RawMedia; requestedBy?: RawUser;
+  serverId?: number | null; profileId?: number | null; rootFolder?: string | null; languageProfileId?: number | null; tags?: number[] | null;
 }
 interface RawDetail {
   id?: number; title?: string; name?: string; releaseDate?: string; firstAirDate?: string; overview?: string; tagline?: string;
@@ -242,6 +243,30 @@ export function mapRequest(r: RawRequest, d?: { title?: string; name?: string; r
     seasons: r.seasons?.map(s => s.seasonNumber), progress: state === 'downloading' ? pct : undefined,
     jellyfinId: (r.is4k ? media?.jellyfinMediaId4k : media?.jellyfinMediaId) || undefined,
     failed: r.status === 4 || undefined, partial: mStatus === 4 || undefined, is4k: r.is4k || undefined,
+    profileId: r.profileId ?? undefined,
+  };
+}
+
+/** A request as the approve review needs it (nulls from Seerr become absent). */
+export function reviewOf(r: RawRequest): RequestReview {
+  const tv = r.type === 'tv' || r.media?.mediaType === 'tv';
+  return {
+    id: r.id, mediaType: tv ? 'tv' : 'movie', tmdbId: r.media?.tmdbId ?? 0, is4k: !!r.is4k,
+    seasons: (r.seasons ?? []).map(s => s.seasonNumber).sort((a, b) => a - b), requestedBy: nameOf(r.requestedBy),
+    ...(r.profileId != null ? { profileId: r.profileId } : {}), ...(r.serverId != null ? { serverId: r.serverId } : {}),
+    ...(r.rootFolder ? { rootFolder: r.rootFolder } : {}), ...(r.languageProfileId != null ? { languageProfileId: r.languageProfileId } : {}),
+    ...(r.tags?.length ? { tags: r.tags } : {}),
+  };
+}
+
+/** Body for Seerr's PUT /request/:id. Seerr overwrites server, profile, folder, language profile and tags with what it is
+ *  given, so everything the owner did not touch is sent back exactly as stored. */
+export function editBody(cur: RequestReview, edits: ApproveEdits): Record<string, unknown> {
+  return {
+    mediaType: cur.mediaType,
+    serverId: cur.serverId, rootFolder: cur.rootFolder, languageProfileId: cur.languageProfileId, tags: cur.tags,
+    profileId: edits.profileId ?? cur.profileId,
+    ...(cur.mediaType === 'tv' ? { seasons: edits.seasons ?? cur.seasons } : {}),
   };
 }
 
@@ -505,7 +530,20 @@ export class SeerrDesk implements SeerrDeskApi {
   }
 
   async cancelRequest(id: number): Promise<void> { await this.http(`/request/${id}`, { method: 'DELETE' }); }
-  async approveRequest(id: number): Promise<void> { await this.http(`/request/${id}/approve`, { method: 'POST' }); }
+  async requestReview(id: number): Promise<RequestReview | null> {
+    try { return reviewOf(await this.http<RawRequest>(`/request/${id}`, { timeoutMs: 8000 })); } catch { return null; }
+  }
+
+  async approveRequest(id: number, edits?: ApproveEdits): Promise<void> {
+    if (edits && (edits.seasons || edits.profileId !== undefined)) {
+      const raw = await this.http<RawRequest & { message?: string }>(`/request/${id}`);
+      if (typeof raw?.id !== 'number') throw new ApiError(404, 'client', 'Request not found');
+      // Seerr answers 202 with only a message when nothing would be left on the request: that is a refusal, not a success
+      const saved = await this.http<RawRequest & { message?: string }>(`/request/${id}`, { method: 'PUT', body: editBody(reviewOf(raw), edits) });
+      if (!saved || typeof saved.id !== 'number') throw new ApiError(202, 'client', 'No seasons left on the request', { message: saved?.message ?? 'No seasons left on the request' });
+    }
+    await this.http(`/request/${id}/approve`, { method: 'POST' });
+  }
   async declineRequest(id: number): Promise<void> { await this.http(`/request/${id}/decline`, { method: 'POST' }); }
 
   async issues(o: { mine?: boolean; take?: number } = {}): Promise<SeerrIssue[]> {

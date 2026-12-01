@@ -1,5 +1,5 @@
 /** Pure view-models for the Requests page (no DOM, no fetching): quota wording, status flow, who may do what, season choices. */
-import type { RequestFilter, SeasonInfo, SeerrCapabilities, SeerrDetail } from '../../api/desk-types';
+import type { ApproveEdits, RequestFilter, RequestReview, SeasonInfo, SeerrCapabilities, SeerrDetail } from '../../api/desk-types';
 import type { QuotaLine, RequestState, SeerrQuota, SeerrRequest } from '../../api/types';
 
 export const FILTERS: ReadonlyArray<{ id: RequestFilter; label: string }> = [
@@ -164,4 +164,38 @@ export function qualityChoices(list: ReadonlyArray<{ id: number; name: string }>
     out.push({ value: String(p.id), label, profile: p.name });
   });
   return out;
+}
+
+/* ── the owner's review before approving ── */
+/** The profile the owner's quality dropdown starts on: the one stored on the request, else "Standard" (''). */
+export const reviewStartProfile = (cur: Pick<RequestReview, 'profileId'>, defaultId?: number): string =>
+  cur.profileId != null && cur.profileId !== defaultId ? String(cur.profileId) : '';
+
+/** Only what the owner actually changed (undefined when nothing was, so a plain approve makes no edit call). */
+export function reviewEdits(
+  cur: Pick<RequestReview, 'mediaType' | 'seasons' | 'profileId'>, picked: ReadonlySet<number>, profileValue: string, defaultId?: number,
+): ApproveEdits | undefined {
+  const edits: ApproveEdits = {};
+  if (cur.mediaType === 'tv') {
+    const kept = cur.seasons.filter(n => picked.has(n));
+    if (kept.length !== cur.seasons.length) edits.seasons = kept;
+  }
+  const wanted = profileValue ? Number(profileValue) : defaultId;
+  const was = cur.profileId ?? defaultId;
+  if (wanted != null && wanted !== was) edits.profileId = wanted;
+  return edits.seasons || edits.profileId !== undefined ? edits : undefined;
+}
+
+/** The Approve button: "Approve", "Approve 2 of 4 seasons", "Pick a season". */
+export function approveLabel(cur: Pick<RequestReview, 'mediaType' | 'seasons'>, picked: ReadonlySet<number>): string {
+  if (cur.mediaType !== 'tv') return 'Approve';
+  const n = cur.seasons.filter(s => picked.has(s)).length;
+  return n === 0 ? 'Pick a season' : n === cur.seasons.length ? 'Approve' : `Approve ${n} of ${cur.seasons.length} season${cur.seasons.length === 1 ? '' : 's'}`;
+}
+
+/** "HD 1080p" for a profile id the owner picked, '' when it is the usual one or unknown. */
+export function qualityName(profileId: number | undefined, list: ReadonlyArray<{ id: number; name: string }> | undefined, defaultId?: number): string {
+  if (profileId == null || profileId === defaultId) return '';
+  const p = list?.find(x => x.id === profileId);
+  return p ? friendlyQuality(p.name) : '';
 }

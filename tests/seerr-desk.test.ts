@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ApiError, type Http } from '../src/api/http';
 import {
-  explainRequestError, hitToResult, mapDetail, mapRequest, matchesFilter, permsFrom, PERM, seasonStates, SeerrDesk, serverFilter,
+  editBody, explainRequestError, hitToResult, reviewOf, mapDetail, mapRequest, matchesFilter, permsFrom, PERM, seasonStates, SeerrDesk, serverFilter,
 } from '../src/api/seerr-desk';
 
 const fx = <T>(name: string): T => JSON.parse(readFileSync(new URL(`./fixtures/seerr/${name}.json`, import.meta.url), 'utf8')) as T;
@@ -258,5 +258,55 @@ describe('SeerrDesk against a scripted server', () => {
   it('detail is null when Seerr does not know it', async () => {
     const { http } = fakeHttp({});
     expect(await new SeerrDesk(http, session(2), yes).detail('movie', 1)).toBeNull();
+  });
+});
+
+describe('approving with edits', () => {
+  const session = (perms: number) => () => ({ userId: 1, perms });
+  const yes = async (): Promise<boolean> => true;
+  const stored = { id: 9, status: 1, type: 'tv', is4k: false, serverId: 0, profileId: 6, rootFolder: '/tv', languageProfileId: 1, tags: [3], seasons: [{ seasonNumber: 1 }, { seasonNumber: 2 }, { seasonNumber: 3 }], media: { tmdbId: 1429, mediaType: 'tv' }, requestedBy: { id: 5, displayName: 'elaiha' } };
+
+  it('reads a request for review, with nulls left out', () => {
+    const r = reviewOf({ ...stored, profileId: null, rootFolder: null, tags: [] } as never);
+    expect(r).toMatchObject({ id: 9, mediaType: 'tv', tmdbId: 1429, seasons: [1, 2, 3], requestedBy: 'elaiha', serverId: 0, languageProfileId: 1 });
+    expect(r).not.toHaveProperty('profileId');
+    expect(r).not.toHaveProperty('tags');
+  });
+
+  it('the edit body sends everything untouched back (Seerr overwrites the rest)', () => {
+    const cur = reviewOf(stored as never);
+    expect(editBody(cur, { seasons: [1, 3] })).toEqual({ mediaType: 'tv', serverId: 0, profileId: 6, rootFolder: '/tv', languageProfileId: 1, tags: [3], seasons: [1, 3] });
+    expect(editBody(cur, { profileId: 4 })).toMatchObject({ profileId: 4, seasons: [1, 2, 3], rootFolder: '/tv' });
+    expect(editBody(reviewOf({ ...stored, type: 'movie', media: { tmdbId: 5, mediaType: 'movie' }, seasons: [] } as never), { profileId: 4 })).not.toHaveProperty('seasons');
+  });
+
+  it('PUTs the edit before approving; a plain approve makes no PUT', async () => {
+    const seen: string[] = [];
+    let body: Any = {};
+    const http = (async (path: string, o: Any = {}) => {
+      seen.push(`${o.method ?? 'GET'} ${path}`);
+      if (o.method === 'PUT') { body = o.body; return { id: 9 }; }
+      if (!o.method) return stored;
+      return undefined;
+    }) as unknown as Http;
+    const desk = new SeerrDesk(http, session(2), yes);
+    await desk.approveRequest(9);
+    expect(seen).toEqual(['POST /request/9/approve']);
+    seen.length = 0;
+    await desk.approveRequest(9, { seasons: [1, 2], profileId: 4 });
+    expect(seen).toEqual(['GET /request/9', 'PUT /request/9', 'POST /request/9/approve']);
+    expect(body).toMatchObject({ mediaType: 'tv', seasons: [1, 2], profileId: 4, rootFolder: '/tv' });
+  });
+
+  it('does not approve when Seerr refuses the edit (202 with only a message)', async () => {
+    const seen: string[] = [];
+    const http = (async (path: string, o: Any = {}) => {
+      seen.push(`${o.method ?? 'GET'} ${path}`);
+      if (o.method === 'PUT') return { status: 202, message: 'No seasons available to request' };
+      if (!o.method) return stored;
+      return undefined;
+    }) as unknown as Http;
+    await expect(new SeerrDesk(http, session(2), yes).approveRequest(9, { seasons: [3] })).rejects.toBeInstanceOf(ApiError);
+    expect(seen.some(x => x.endsWith('/approve'))).toBe(false);
   });
 });

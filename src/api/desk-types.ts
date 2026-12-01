@@ -125,7 +125,29 @@ export interface DeskRequest extends SeerrRequest {
   downloads: DownloadInfo[];
   /** last change of the request (approval / decline time for decided ones) */
   updatedAt?: string;
+  /** the quality profile chosen for this request (absent = the server's usual one) */
+  profileId?: number;
 }
+
+/** A pending request exactly as Seerr stores it, for the owner's review before approving. Editing one must send the
+ *  untouched fields back (Seerr's PUT overwrites server, profile, folder and tags with whatever it is given). */
+export interface RequestReview {
+  id: number;
+  mediaType: 'movie' | 'tv';
+  tmdbId: number;
+  is4k: boolean;
+  /** TV: the seasons asked for (empty for a film) */
+  seasons: number[];
+  requestedBy: string;
+  profileId?: number;
+  serverId?: number;
+  rootFolder?: string;
+  languageProfileId?: number;
+  tags?: number[];
+}
+
+/** What the owner may change when approving. Anything left out stays as asked. */
+export interface ApproveEdits { seasons?: number[]; profileId?: number }
 
 /** A poster in a Discover rail or genre grid. */
 export interface DiscoverItem extends SeerrResult {
@@ -193,6 +215,10 @@ export interface DeskRequestInput {
 
 /** What the Requests page needs on top of the basic SeerrApi. Every method fails soft unless it says it throws. */
 export interface SeerrDeskApi {
+  /** The request as stored, for the approve review. null when it cannot be read. */
+  requestReview(id: number): Promise<RequestReview | null>;
+  /** Approve a pending request. With `edits` the request is changed first (seasons / quality), then approved; THROWS when the edit is refused. */
+  approveRequest(id: number, edits?: ApproveEdits): Promise<void>;
   /** Permissions, 4K, quality profiles. null when Seerr is not available. */
   capabilities(): Promise<SeerrCapabilities | null>;
   /** One film/show with season states. null when Seerr does not know it. */
@@ -223,8 +249,6 @@ export interface SeerrDeskApi {
   createRequest(input: DeskRequestInput): Promise<SeerrRequest>;
   /** Cancel (own pending, or anyone's with the manage permission). Throws ApiError. */
   cancelRequest(id: number): Promise<void>;
-  /** Admin: say yes / no. Throw ApiError. */
-  approveRequest(id: number): Promise<void>;
   declineRequest(id: number): Promise<void>;
   /** Problem reports ("issues") of this person, newest first. */
   issues(opts?: { mine?: boolean; take?: number }): Promise<SeerrIssue[]>;

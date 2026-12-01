@@ -12,6 +12,7 @@ import { ic } from '../common/icons';
 import type { PageContext } from '../types';
 import { countOpenRequests } from '../../state/openRequests';
 import { openProblemDialog } from './problems';
+import { openApproveReview } from './review';
 import { GROUPS, requestStage, type Stage, type StageGroup } from './stage';
 import { issueRow, requestRow, skeletonRows } from './ui';
 
@@ -208,6 +209,7 @@ export function mountList(el: HTMLElement, env: ListEnv): ListPanel {
     if (open) { env.open({ tmdbId: Number(open.dataset.open), mediaType: open.dataset.type === 'tv' ? 'tv' : 'movie', title: open.dataset.title || undefined }); return; }
     if (t.closest('#rqreport')) { openProblemDialog({ backend: ctx.backend, ownerName: 'The server owner', isOwner: caps.perms.isAdmin, onSent: () => { void loadIssues(); } }); return; }
     const act = t.closest<HTMLButtonElement>('[data-act]');
+    if (act?.dataset.act === 'approve') { const r = st.items.find(x => x.id === Number(act.dataset.id)); if (r && admin) openApproveReview({ backend: ctx.backend, caps, toast: m => ctx.shell.toast(m, 'check'), onDone: () => { void load(); } }, r); return; }
     if (act) void decide(act);
   });
   personSel?.addEventListener('change', () => { st.person = personSel.value; st.personSet = true; env.setQuery({ person: st.person || 'all' }); paint(); });

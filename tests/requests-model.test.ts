@@ -4,7 +4,7 @@ import { permsFrom } from '../src/api/seerr-desk';
 import type { SeerrRequest } from '../src/api/types';
 import {
   askLabel, blockedReason, canCancel, canDecide, cannotRequest, flowSteps, isOpen, quotaLeft, quotaSummary, quotaText, requestableSeasons, seasonsText, seasonsToAsk,
-  friendlyQuality, qualityChoices, statusLine,
+  friendlyQuality, qualityChoices, statusLine, reviewEdits, reviewStartProfile, approveLabel, qualityName,
 } from '../src/pages/requests/model';
 
 const caps = (mask: number, over: Partial<SeerrCapabilities> = {}): SeerrCapabilities => ({
@@ -153,5 +153,41 @@ describe('quality choices in plain words', () => {
     expect(c[0]).toEqual({ value: '', label: 'Standard', profile: 'HD - 720p/1080p' });
     expect(c.some(x => x.value === '4')).toBe(false);
     for (const x of c) expect(/MeGusta|ELiTE|Sonarr|Radarr/.test(x.label)).toBe(false);
+  });
+});
+
+describe('approve review (what the owner changed)', () => {
+  const tv = { mediaType: 'tv' as const, seasons: [1, 2, 3, 4], profileId: undefined };
+  const all = new Set([1, 2, 3, 4]);
+  it('an untouched review makes no edit', () => {
+    expect(reviewEdits(tv, all, '', 6)).toBeUndefined();
+    expect(reviewEdits({ mediaType: 'movie', seasons: [] }, new Set(), '', 6)).toBeUndefined();
+  });
+  it('unticking seasons keeps only the ticked ones, in the asked order', () => {
+    expect(reviewEdits(tv, new Set([4, 1]), '', 6)).toEqual({ seasons: [1, 4] });
+  });
+  it('a different quality becomes a profile id; the same one does not', () => {
+    expect(reviewEdits(tv, all, '4', 6)).toEqual({ profileId: 4 });
+    expect(reviewEdits({ ...tv, profileId: 4 }, all, '4', 6)).toBeUndefined();
+    expect(reviewEdits({ ...tv, profileId: 4 }, all, '', 6)).toEqual({ profileId: 6 }); // back to Standard
+  });
+  it('both at once; a film never edits seasons', () => {
+    expect(reviewEdits(tv, new Set([2]), '5', 6)).toEqual({ seasons: [2], profileId: 5 });
+    expect(reviewEdits({ mediaType: 'movie', seasons: [] }, new Set(), '5', 6)).toEqual({ profileId: 5 });
+  });
+  it('starts on the quality stored on the request, else Standard', () => {
+    expect(reviewStartProfile({ profileId: 4 }, 6)).toBe('4');
+    expect(reviewStartProfile({ profileId: 6 }, 6)).toBe('');
+    expect(reviewStartProfile({}, 6)).toBe('');
+  });
+  it('button text and the quality shown on a row', () => {
+    expect(approveLabel(tv, all)).toBe('Approve');
+    expect(approveLabel(tv, new Set([1, 2]))).toBe('Approve 2 of 4 seasons');
+    expect(approveLabel(tv, new Set())).toBe('Pick a season');
+    expect(approveLabel({ mediaType: 'movie', seasons: [] }, new Set())).toBe('Approve');
+    const list = [{ id: 4, name: 'HD-1080p' }, { id: 6, name: 'HD - 720p/1080p' }];
+    expect(qualityName(4, list, 6)).toBe('HD 1080p');
+    expect(qualityName(6, list, 6)).toBe('');
+    expect(qualityName(undefined, list, 6)).toBe('');
   });
 });

@@ -8,7 +8,7 @@ import { relativeTime } from '../../lib/format';
 import { ic } from '../common/icons';
 import { requestLabel } from '../home/model';
 import { logoUrl, type Brand } from './browse-model';
-import { seasonsText } from './model';
+import { qualityName, seasonsText } from './model';
 import { STEPS, type Stage } from './stage';
 
 const CHIP_ICON = { requested: 'clock', approved: 'check', downloading: 'dl', available: 'check', declined: 'x' } as const;
@@ -116,7 +116,10 @@ export function requestRow(r: DeskRequest, s: Stage, c: RowCtx): SafeHtml {
   const mine = !!c.caps && r.requestedById === c.caps.userId;
   const who = c.showWho ? (mine ? 'You' : (r.requestedBy || 'Someone')) : '';
   const when = r.createdAt ? relativeTime(r.createdAt, c.now).toLowerCase() : '';
-  const meta = [metaOf(r.mediaType, r.year), r.mediaType === 'tv' ? seasonsText(r.seasons) : '', r.is4k ? '4K' : ''].filter(Boolean).join(' · ');
+  // the owner also sees which quality was picked (only when it is not the server's usual one)
+  const prof = c.caps?.profiles[r.mediaType === 'tv' ? 'tv' : 'movie'];
+  const quality = c.caps?.perms.manageRequests ? qualityName(r.profileId, prof?.list, prof?.defaultId) : '';
+  const meta = [metaOf(r.mediaType, r.year), r.mediaType === 'tv' ? seasonsText(r.seasons) : '', r.is4k ? '4K' : '', quality].filter(Boolean).join(' · ');
   const decide = !!c.caps?.perms.manageRequests && r.requestStatus === 1;
   const lib = (s.id === 'available' || s.id === 'partial') && r.jellyfinId;
   const again = s.id === 'removed' && !!c.caps && (r.mediaType === 'movie' ? c.caps.perms.requestMovie : c.caps.perms.requestTv);

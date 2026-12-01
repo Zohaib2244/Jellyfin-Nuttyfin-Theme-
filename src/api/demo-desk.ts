@@ -6,7 +6,7 @@
  */
 import { ApiError } from './http';
 import type {
-  BrowseQuery, GenreName,
+  ApproveEdits, BrowseQuery, GenreName, RequestReview,
   DeskRequest, DeskRequestInput, DiscoverItem, DiscoverPage, DiscoverRail, GenreTile, RequestFilter, RequestScope, RequestsPage, SeasonInfo, SeerrCapabilities,
   SeerrDeskApi, SeerrDetail, SeerrIssue, TitleFacts,
 } from './desk-types';
@@ -255,11 +255,24 @@ export function createDemoDesk(ctx: DemoDeskCtx): DemoDesk {
       if (hit && !ctx.requests.some(x => x.tmdbId === r.tmdbId)) hit.state = undefined;
       if (r.mediaType === 'movie' && isMine(r) && movieUsed > 0) movieUsed--;
     },
-    approveRequest: async (id: number): Promise<void> => {
+    requestReview: async (id: number): Promise<RequestReview | null> => {
+      await sleep(150);
+      const r = ctx.requests.find(x => x.id === id);
+      return r ? { id: r.id, mediaType: r.mediaType, tmdbId: r.tmdbId, is4k: !!r.is4k, seasons: r.seasons ?? [], requestedBy: r.requestedBy } : null;
+    },
+    approveRequest: async (id: number, edits?: ApproveEdits): Promise<void> => {
       await sleep(250);
       if (!manage()) throw new ApiError(403, 'forbidden', 'forbidden');
       const r = ctx.requests.find(x => x.id === id);
-      if (r) r.state = 'approved';
+      if (!r) return;
+      if (edits?.seasons && r.mediaType === 'tv') {
+        if (!edits.seasons.length) throw new ApiError(202, 'client', 'No seasons left on the request', { message: 'No seasons left on the request' });
+        const row = TV_SEASONS[r.tmdbId];
+        if (row) for (const n of r.seasons ?? []) if (!edits.seasons.includes(n)) row[n - 1] = undefined;
+        r.seasons = [...edits.seasons];
+      }
+      if (edits?.profileId !== undefined) (r as DeskRequest).profileId = edits.profileId;
+      r.state = 'approved';
     },
     declineRequest: async (id: number): Promise<void> => {
       await sleep(250);
