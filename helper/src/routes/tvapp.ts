@@ -25,7 +25,7 @@ export function pickRelease(list: Release[]): TvRelease | null {
     const code = versionCodeOf(r.tag_name);
     const apk = (r.assets ?? []).find(a => a.name?.toLowerCase().endsWith('.apk'));
     if (code == null || !apk) continue;
-    return { tag: r.tag_name, versionCode: code, notes: clean(r.body ?? '', 2000), publishedAt: r.published_at, size: apk.size, asset: apk };
+    return { tag: r.tag_name, versionCode: code, notes: (r.body ?? '').split('\n').map(l => clean(l, 200)).filter(l => l && !l.startsWith('## ')).join('\n').slice(0, 2000), publishedAt: r.published_at, size: apk.size, asset: apk };
   }
   return null;
 }

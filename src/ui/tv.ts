@@ -121,7 +121,7 @@ export async function checkTvUpdate(backend: Backend): Promise<void> {
   const r = await backend.helper.tvLatest();
   if (!r || r.versionCode <= app.versionCode() || tabStore.get<number>('tvUpdateAsked', 0) === r.versionCode) return;
   tabStore.set('tvUpdateAsked', r.versionCode);
-  const notes = r.notes.split('\n').map(l => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean).slice(0, 5);
+  const notes = r.notes.split('\n').filter(l => /^\s*[-*]/.test(l)).map(l => l.replace(/^\s*[-*]\s*/, '').trim()).filter(Boolean).slice(0, 5);
   const dlg = openDialog(html`<div class="okview"><h2 tabindex="-1" data-autofocus>Nuttyfin TV ${r.tag} is out</h2>
     <p>You have ${app.versionName()}. ${notes.length ? 'What is new:' : 'Updating takes a moment; the TV will ask you to confirm.'}</p>
     ${notes.length ? html`<ul class="tv-notes">${notes.map(n => html`<li>${n}</li>`)}</ul>` : ''}
