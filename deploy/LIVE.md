@@ -71,3 +71,15 @@ Local commits `9eaa594`, `15c8b00` and `debbab9`. To go live, apply by hand:
    `NUTFIN_JELLYSTAT_KEY=<key>` (and `NUTFIN_JELLYSTAT_URL=http://192.168.1.24:8090` if it differs) to `/etc/nuttyfin-helper.env`
    and restart the helper. Without the key everything else works and the "asked by" name stays plain text.
 4. Seerr: Moin, Adeel and Elaiha no longer auto-approve (permissions set to 32, default for new users set to 32).
+
+## 1 December 2026: new addresses, TV interface
+
+- Nuttyfin now lives at http://nuttyfin.avns.nut and https://nuttyfin.avns.site (Cloudflare tunnel route + CNAME added
+  the add-service way; dnsmasq has nuttyfin.avns.nut only, so LAN https to avns.site still goes through Cloudflare).
+- jellyfin.avns.nut / jellyfin.avns.site still serve everything (native Jellyfin apps use the API there). Browsers
+  opening "/" there get a 302 to the nuttyfin name, except the Google TV app v0.1.0 (User-Agent NuttyfinTV).
+- Caddy: the old block now has two `redir` matchers before `import nuttyfin_site`; new block
+  `http://nuttyfin.avns.nut, http://nuttyfin.avns.site { import nuttyfin_site }`. Backups of the Caddyfile, dnsmasq.conf
+  and the tunnel config from before: ~/temp/archive/2026-12-01/*.before-nuttyfin*.
+- TV interface (src/tv/) deployed; it shows only in the Google TV app or with ?tv=1.
+- Helper: NUTFIN_FORGEJO_URL / NUTFIN_FORGEJO_TOKEN / NUTFIN_TV_REPO in /etc/nuttyfin-helper.env (TV app updates).
