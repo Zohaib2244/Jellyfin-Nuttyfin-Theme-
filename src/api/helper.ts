@@ -6,7 +6,7 @@
  */
 import { currentAuthHeader } from './auth';
 import type {
-  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, HelperApi, HelperHealth, NutbotReply, NutbotTurn, UserStats,
+  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, HelperApi, HelperHealth, NutbotReply, NutbotTurn, TvRelease, UserStats,
 } from './desk-types';
 import { createHttp, type Http } from './http';
 import { tabStore } from '../lib/storage';
@@ -21,7 +21,7 @@ export class HelperClient implements HelperApi {
   private readonly http: Http;
   private probed: { at: number; value: Promise<HelperHealth | null> } | null = null;
 
-  constructor(getToken: () => string | null) {
+  constructor(private readonly getToken: () => string | null) {
     this.http = createHttp({ base: HELPER_BASE, headers: () => ({ Authorization: currentAuthHeader(getToken() ?? undefined) }) });
   }
 
@@ -59,6 +59,18 @@ export class HelperClient implements HelperApi {
     const r = await this.http<NutbotReply>('/nutbot/chat', { method: 'POST', body: { messages, context }, signal, timeoutMs: 40_000 });
     if (!r || typeof r.reply !== 'string') throw new Error('NutBot helper gave no reply');
     return { reply: r.reply, picks: Array.isArray(r.picks) ? r.picks : [] };
+  }
+
+  async tvLatest(): Promise<TvRelease | null> {
+    if (!(await this.available())) return null;
+    try {
+      const r = await this.http<TvRelease>('/tv/latest', { timeoutMs: 10_000 });
+      return r && typeof r.versionCode === 'number' ? r : null;
+    } catch { return null; }
+  }
+
+  tvDownload(): { url: string; auth: string } {
+    return { url: new URL(`${HELPER_BASE}/tv/apk`, location.href).href, auth: currentAuthHeader(this.getToken() ?? undefined) };
   }
 
   async userStats(jellyfinUserId: string): Promise<UserStats | null> {

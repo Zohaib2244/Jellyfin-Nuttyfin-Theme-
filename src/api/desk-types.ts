@@ -131,6 +131,9 @@ export interface DeskRequest extends SeerrRequest {
   requestedByJfId?: string;
 }
 
+/** A Google TV app release on Forgejo, as the helper reports it. */
+export interface TvRelease { tag: string; versionCode: number; notes: string; publishedAt?: string; size?: number }
+
 /** One person's viewing, from the helper (Jellystat). Seconds are watched time. */
 export interface UserStats {
   userId: string;
@@ -337,6 +340,10 @@ export interface HelperApi {
   calendar(days?: number): Promise<CalendarEntry[]>;
   /** Remote NutBot brain. Rejects when the CLI is unavailable so the caller can fall back to the local brain. */
   chat(messages: NutbotTurn[], context: Record<string, unknown>, signal?: AbortSignal): Promise<NutbotReply>;
+  /** The newest Google TV app release (any signed-in person). null when there is none or updates are off. */
+  tvLatest(): Promise<TvRelease | null>;
+  /** Where the TV app downloads that release from, with the header that proves who is asking. */
+  tvDownload(): { url: string; auth: string };
   /** Owner only: one person's viewing. null when the helper, Jellystat or the key is not there. */
   userStats(jellyfinUserId: string): Promise<UserStats | null>;
   /** Admin only. */

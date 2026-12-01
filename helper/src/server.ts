@@ -43,6 +43,11 @@ export function startServer(cfg: Config, deps: Deps = realDeps): ReturnType<type
   const handle = createApp(cfg, deps);
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const send = (status: number, body: unknown, extra: Record<string, string> = {}): void => {
+      if (body instanceof Uint8Array) { // a file (the TV app update): the route sets Content-Type itself
+        res.writeHead(status, { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Length': String(body.byteLength), ...extra });
+        res.end(body);
+        return;
+      }
       const text = JSON.stringify(body);
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra });
       res.end(text);

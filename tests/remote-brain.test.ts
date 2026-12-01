@@ -11,7 +11,7 @@ const localAnswer: NutAnswer = { reply: 'local answer', picks: [] };
 function setup(over: Partial<HelperApi> = {}, items: unknown[] = []) {
   const local: NutBrain & { reset: () => void } = { ask: vi.fn(async () => localAnswer), reset: vi.fn() };
   const helper: HelperApi = {
-    available: async () => true, health: async () => null, calendar: async () => [], userStats: async () => null, deletePlan: async () => { throw new Error('x'); }, deleteExecute: async () => { throw new Error('x'); },
+    available: async () => true, health: async () => null, calendar: async () => [], userStats: async () => null, tvLatest: async () => null, tvDownload: () => ({ url: '', auth: '' }), deletePlan: async () => { throw new Error('x'); }, deleteExecute: async () => { throw new Error('x'); },
     chat: vi.fn(async (): Promise<NutbotReply> => ({ reply: 'remote answer', picks: [] })), ...over,
   };
   const detail = vi.fn(async (_t: string, id: number) => (id === 5 ? { tmdbId: 5, mediaType: 'movie', title: 'Dune', year: 2021, partial: false, seasons: [], genres: [] } : null));

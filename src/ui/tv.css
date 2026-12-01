@@ -9,3 +9,4 @@ html[data-tv] a:focus .ph, html[data-tv] button:focus .ph { transform: scale(1.0
 html[data-tv] .ph { transition: transform .15s ease; }
 html[data-tv] .scrim .dialog :focus { outline-width: 3px; }
 @media (prefers-reduced-motion: reduce) { html[data-tv] .ph { transition: none; } html[data-tv] :focus .ph { transform: none; } }
+.tv-notes { text-align: left; margin: 8px auto 0; max-width: 46ch; font-family: var(--font-read); color: var(--muted); }

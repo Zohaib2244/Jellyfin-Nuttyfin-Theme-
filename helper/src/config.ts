@@ -9,6 +9,10 @@ export interface Config {
   radarrUrl: string;
   qbtUrl: string;
   jellystatUrl: string;
+  /** Forgejo (LAN address) and the repo whose releases carry the Google TV app */
+  forgejoUrl: string;
+  forgejoToken: string;
+  tvRepo: string;
   sonarrKey: string;
   radarrKey: string;
   seerrKey: string;
@@ -56,6 +60,9 @@ export function loadConfig(e: Env): Config {
     radarrUrl: url(e, 'NUTFIN_RADARR_URL', 'http://127.0.0.1:7878'),
     qbtUrl: url(e, 'NUTFIN_QBT_URL', 'http://127.0.0.1:8080'),
     jellystatUrl: url(e, 'NUTFIN_JELLYSTAT_URL', 'http://127.0.0.1:8090'),
+    forgejoUrl: url(e, 'NUTFIN_FORGEJO_URL', 'http://192.168.1.24:3002'),
+    forgejoToken: str(e, 'NUTFIN_FORGEJO_TOKEN'),
+    tvRepo: str(e, 'NUTFIN_TV_REPO', 'zohaib/nuttyfin-tv'),
     sonarrKey: str(e, 'NUTFIN_SONARR_KEY'),
     radarrKey: str(e, 'NUTFIN_RADARR_KEY'),
     seerrKey: str(e, 'NUTFIN_SEERR_KEY'),

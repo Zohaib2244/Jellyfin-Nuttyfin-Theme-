@@ -11,7 +11,7 @@ import { initMotion } from './lib/motion-dom';
 import { Router } from './router';
 import { routes } from './routes';
 import { mountShell } from './ui/shell/shell';
-import { initTv } from './ui/tv';
+import { checkTvUpdate, initTv } from './ui/tv';
 
 async function boot(): Promise<void> {
   installImageFallback();
@@ -25,7 +25,8 @@ async function boot(): Promise<void> {
   initMotion();
 
   shell.setUser(backend.currentUser());
-  backend.onAuthChange(u => { shell.setUser(u); router?.reguard(); });
+  backend.onAuthChange(u => { shell.setUser(u); router?.reguard(); if (u) void checkTvUpdate(backend); });
+  setTimeout(() => void checkTvUpdate(backend), 4000);
   router.start();
 }
 

@@ -8,7 +8,10 @@
  * ?tv=0 turns it off again. The choice is remembered on this device.
  */
 import { dirOf, pickNext } from '../lib/spatial';
-import { store } from '../lib/storage';
+import type { Backend } from '../api/backend';
+import { html } from '../lib/html';
+import { store, tabStore } from '../lib/storage';
+import { openDialog } from '../pages/common/dialog';
 import './tv.css';
 
 const KEY = 'tvMode';
@@ -105,4 +108,28 @@ export function initTv(): boolean {
   window.addEventListener('hashchange', () => setTimeout(settle, 450));
   setTimeout(settle, 900);
   return true;
+}
+
+/** The bridge the Android app puts on window (absent in a browser). */
+interface TvBridge { versionCode(): number; versionName(): string; installUpdate(url: string, auth: string): void }
+const bridge = (): TvBridge | null => (window as unknown as { NuttyfinTV?: TvBridge }).NuttyfinTV ?? null;
+
+/** Inside the Google TV app, once signed in: is there a newer release? Ask once per version per session. */
+export async function checkTvUpdate(backend: Backend): Promise<void> {
+  const app = bridge();
+  if (!app || !backend.currentUser()) return;
+  const r = await backend.helper.tvLatest();
+  if (!r || r.versionCode <= app.versionCode() || tabStore.get<number>('tvUpdateAsked', 0) === r.versionCode) return;
+  tabStore.set('tvUpdateAsked', r.versionCode);
+  const notes = r.notes.split('\n').map(l => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean).slice(0, 5);
+  const dlg = openDialog(html`<div class="okview"><h2 tabindex="-1" data-autofocus>Nuttyfin TV ${r.tag} is out</h2>
+    <p>You have ${app.versionName()}. ${notes.length ? 'What is new:' : 'Updating takes a moment; the TV will ask you to confirm.'}</p>
+    ${notes.length ? html`<ul class="tv-notes">${notes.map(n => html`<li>${n}</li>`)}</ul>` : ''}
+    <div class="acts"><button class="btn" type="button" data-close>Later</button><button class="btn primary" type="button" id="tv-upd">Update now</button></div></div>`, { label: 'App update' });
+  dlg.body.querySelector<HTMLElement>('#tv-upd')?.focus();
+  dlg.body.querySelector('#tv-upd')?.addEventListener('click', () => {
+    const d = backend.helper.tvDownload();
+    app.installUpdate(d.url, d.auth);
+    dlg.close();
+  });
 }

@@ -102,6 +102,8 @@ export function createDemoHelper(ctx: DemoHelperCtx): HelperApi {
       if (off()) throw new ApiError(503, 'server', 'down');
       return chat(messages);
     },
+    tvLatest: async () => (off() ? null : { tag: 'v0.2.0', versionCode: 200, notes: '- feat: demo update', publishedAt: new Date().toISOString(), size: 2_400_000 }),
+    tvDownload: () => ({ url: '/nutfin-api/tv/apk', auth: '' }),
     userStats: async (id: string): Promise<UserStats | null> => {
       if (off() || !ctx.isAdmin()) return null;
       await sleep(300);
