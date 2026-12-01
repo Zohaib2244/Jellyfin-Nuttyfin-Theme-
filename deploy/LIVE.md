@@ -60,3 +60,14 @@ Release 20261121-185905-5e8ddf5: pause card trimmed, volume level bar.
 ## 22 November 2026 release
 
 Release `20261121-203736-8df3f12`: one navigation model (Library rail item + top-bar tabs), site-wide motion system, NutBot in the top bar, Favourites page, 404 page, one open-requests count, contrast fixes in all palettes, Explore grouped per show, dialog keyboard/focus fixes, Requests and Remove wording without jargon, one-season shows without a season tab bar, plus the audit fixes listed in docs/audit-fixes-A.md and docs/audit-fixes-B.md. Previous releases are kept under `releases/`.
+
+## Pending update: approve review and person stats (not deployed)
+
+Local commits `9eaa594`, `15c8b00` and `debbab9`. To go live, apply by hand:
+
+1. Frontend: build, copy `dist/` to a new timestamped release folder, repoint `current` (see "Updating").
+2. Helper: copy `helper/` to `/opt/nuttyfin/helper`, then `sudo systemctl restart nuttyfin-helper`.
+3. Person stats only: in Jellystat (http://jellystat.avns.nut or :8090) open Settings, API Keys, add a key, then add
+   `NUTFIN_JELLYSTAT_KEY=<key>` (and `NUTFIN_JELLYSTAT_URL=http://192.168.1.24:8090` if it differs) to `/etc/nuttyfin-helper.env`
+   and restart the helper. Without the key everything else works and the "asked by" name stays plain text.
+4. Seerr: Moin, Adeel and Elaiha no longer auto-approve (permissions set to 32, default for new users set to 32).
