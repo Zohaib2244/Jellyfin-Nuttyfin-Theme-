@@ -25,6 +25,7 @@ const NAV: ReadonlyArray<{ key: TvNav; label: string; icon: IconName; href: stri
   { key: 'films', label: 'Films', icon: 'film', href: '#/films' },
   { key: 'shows', label: 'Shows', icon: 'tv', href: '#/shows' },
   { key: 'favourites', label: 'My list', icon: 'heart', href: '#/favourites' },
+  { key: 'requests', label: 'Requests', icon: 'ask', href: '#/requests' },
 ];
 
 export function mountTvShell(opts: { backend: Backend; navigate(path: string): void }): TvShell {
@@ -108,7 +109,7 @@ export function mountTvShell(opts: { backend: Backend; navigate(path: string): v
   setBackHook(() => {
     const a = document.activeElement;
     if (a instanceof HTMLElement && view.contains(a) && !location.hash.startsWith('#/watch')) {
-      const atRoot = ['#/', '', '#/home', '#/films', '#/shows', '#/favourites', '#/search', '#/me'].includes(location.hash.split('?')[0] ?? '');
+      const atRoot = ['#/', '', '#/home', '#/films', '#/shows', '#/favourites', '#/search', '#/me', '#/requests'].includes(location.hash.split('?')[0] ?? '');
       if (atRoot) { (nav.querySelector<HTMLElement>('a.on') ?? nav.querySelector<HTMLElement>('a'))?.focus(); return true; }
     }
     return null; // let the default (history back, or leave) happen
@@ -136,7 +137,7 @@ export function mountTvShell(opts: { backend: Backend; navigate(path: string): v
     view,
     hooks,
     setNav(key) {
-      const k = location.hash.startsWith('#/films') ? 'films' : location.hash.startsWith('#/shows') ? 'shows' : location.hash.startsWith('#/search') ? 'search' : location.hash.startsWith('#/me') ? 'me' : key;
+      const k = location.hash.startsWith('#/requests') || location.hash.startsWith('#/discover') ? 'requests' : location.hash.startsWith('#/films') ? 'films' : location.hash.startsWith('#/shows') ? 'shows' : location.hash.startsWith('#/search') ? 'search' : location.hash.startsWith('#/me') ? 'me' : key;
       nav.querySelectorAll<HTMLElement>('[data-tvnav]').forEach(a => a.classList.toggle('on', a.dataset.tvnav === k));
     },
     setChrome(mode) {

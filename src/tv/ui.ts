@@ -81,19 +81,22 @@ export function heroInner(m: MediaItem): SafeHtml {
     ${m.overview ? html`<p class="tv-over">${m.overview}</p>` : ''}`;
 }
 
-/** Fill a hero element from the focused card, a moment after focus settles (scrolling fast through a row stays smooth). */
-export function followFocus(root: HTMLElement, hero: HTMLElement, items: Map<string, MediaItem>): () => void {
+/** Fill a hero element from the focused card, a moment after focus settles (scrolling fast through a row stays smooth).
+ *  Library items come from `items`; anything else (Seerr titles, collections) from `extra`, already as markup. */
+export function followFocus(root: HTMLElement, hero: HTMLElement, items: Map<string, MediaItem>, extra?: Map<string, SafeHtml>): () => void {
   let t = 0;
   let shown = '';
   const on = (e: FocusEvent): void => {
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id;
-    const m = id ? items.get(id) : undefined;
-    if (!m || id === shown) return;
+    if (!id || id === shown) return;
+    const m = items.get(id);
+    const x = m ? null : extra?.get(id);
+    if (!m && !x) return;
     clearTimeout(t);
     t = window.setTimeout(() => {
-      shown = id as string;
+      shown = id;
       hero.classList.remove('in');
-      hero.innerHTML = heroInner(m).value;
+      hero.innerHTML = (m ? heroInner(m) : (x as SafeHtml)).value;
       void hero.offsetWidth;
       hero.classList.add('in');
     }, 180);

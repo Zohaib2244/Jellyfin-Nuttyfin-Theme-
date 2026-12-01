@@ -7,6 +7,8 @@ import type { Episode, MediaItem, Season, Title } from '../../api/types';
 import { html, raw, type SafeHtml } from '../../lib/html';
 import type { Page, PageContext } from '../../pages/types';
 import { icon } from '../../ui/icons';
+import { youtubeId } from '../../pages/details/trailer';
+import { openTrailer } from '../../pages/requests/sheet';
 import { backdropOf, epLabel, heroInner, posterCard, row, wideCard } from '../ui';
 
 /** What Play should start for a show: the episode in progress, else the first one not seen, else the first. */
@@ -36,16 +38,19 @@ const page: Page = {
     const resumeOf = series ? target : t;
     const playLabel = resumeOf?.progress ? `Resume${series && target ? ` ${epLabel(target)}` : ''}` : series && target ? `Play ${epLabel(target)}` : 'Play';
 
+    const trailerId = (t.remoteTrailers ?? []).map(r => youtubeId(r.url)).find((x): x is string => !!x);
+    const starring = [...new Set((t.people ?? []).filter(p => p.type === 'Actor').map(p => p.name))].slice(0, 4).join(', ');
     const el = document.createElement('div');
     el.className = 'tv-page tv-title';
     const btn = (attrs: SafeHtml, ic: Parameters<typeof icon>[0], label: string, cls = ''): SafeHtml =>
       html`<button type="button" class="tv-btn ${cls}" ${attrs}>${icon(ic)}<span>${label}</span></button>`;
     el.innerHTML = html`<div class="tv-rows" data-vscroll data-anchor="0">
       <section class="tv-detail" data-row>
-        <div class="tv-hero in">${heroInner(t)}</div>
+        <div class="tv-hero in">${heroInner(t)}${starring ? html`<p class="tv-meta">Starring ${starring}</p>` : ''}</div>
         <div class="tv-acts">
           ${playHref ? html`<a class="tv-btn primary" href="${playHref}" data-first>${icon('play')}<span>${playLabel}</span></a>` : ''}
           ${resumeOf?.progress && playHref ? html`<a class="tv-btn" href="${playHref}?t=0">${icon('undo')}<span>From the start</span></a>` : ''}
+          ${trailerId ? btn(raw('data-act="trailer"'), 'play', 'Trailer') : ''}
           ${btn(raw('data-act="fav"'), 'heart', t.favourite ? 'On my list' : 'My list', t.favourite ? 'on' : '')}
           ${btn(raw('data-act="seen"'), 'check', t.played ? 'Watched' : 'Mark watched', t.played ? 'on' : '')}
         </div>
@@ -79,6 +84,7 @@ const page: Page = {
     el.addEventListener('click', e => {
       const b2 = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
       if (!b2) return;
+      if (b2.dataset.act === 'trailer') { if (trailerId) openTrailer(t.name, trailerId); return; }
       void toggle(b2);
     });
     async function toggle(button: HTMLButtonElement): Promise<void> {

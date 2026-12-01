@@ -12,6 +12,8 @@ export const tvRoutes: readonly RouteDef[] = [
   { name: 'title', pattern: '/title/:id', nav: 'library', load: () => import('./pages/title') },
   { name: 'search', pattern: '/search', load: () => import('./pages/search') },
   { name: 'favourites', pattern: '/favourites/:tab?', nav: 'favourites', load: () => import('./pages/favourites') },
+  { name: 'requests', pattern: '/requests/:tab?', nav: 'requests', load: () => import('./pages/requests') },
+  { name: 'discover', pattern: '/discover/:type/:id', nav: 'requests', load: () => import('./pages/discover') },
   { name: 'me', pattern: '/me', load: () => import('./pages/me') },
   { name: 'watch', pattern: '/watch/:id', chrome: 'none', load: () => import('../pages/watch') },
 ];

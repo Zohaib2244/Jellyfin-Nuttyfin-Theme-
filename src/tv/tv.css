@@ -115,7 +115,7 @@ html[data-tv-bare][data-tv-app] { font-size: 16px; } /* login and the player are
 .tv-search { flex-direction: row; gap: 2rem; }
 .tv-kb { flex: none; width: 27rem; padding: 0 0 0 2rem; display: flex; flex-direction: column; gap: 1.4rem; }
 .tv-q { margin: 6vh 0 0; min-height: 3.6rem; padding: 0 1.2rem; display: flex; align-items: center; border-radius: .8rem; background: rgb(255 255 255 / .08); font-size: 1.7rem; font-weight: 700; overflow: hidden; white-space: nowrap; }
-.tv-q .ph { color: var(--tv-dim); font-size: 1.25rem; }
+.tv-q .tv-qph { color: var(--tv-dim); font-size: 1.25rem; }
 .tv-caret { display: inline-block; width: .15rem; height: 1.8rem; margin-left: .2rem; background: var(--tv-accent); animation: tv-blink 1s steps(1) infinite; }
 @keyframes tv-blink { 50% { opacity: 0; } }
 .tv-keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; }
@@ -145,3 +145,20 @@ html[data-tv-app] .scrim .dialog :focus { outline: .25rem solid var(--tv-ring); 
 
 .tv-grid .tv-quiet { grid-column: 1 / -1; margin: 0; }
 .tv-meta svg.i { width: 1.2rem; height: 1.2rem; vertical-align: -.15rem; color: #ffc24b; }
+
+/* ── Seerr: status marks, request status, season picker ── */
+.tv-mark { position: absolute; z-index: 2; left: .6rem; top: .6rem; display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .6rem; border-radius: 1rem; font-size: .95rem; font-weight: 700; background: rgb(0 0 0 / .72); color: var(--tv-text); }
+.tv-mark svg.i { width: 1rem; height: 1rem; }
+.tv-mark.ok svg.i { color: #9ee07a; } .tv-mark.wait svg.i { color: #ffc24b; } .tv-mark.info svg.i { color: #7ec8ff; }
+.tv-card.poster.req { width: 11.5rem; }
+.tv-st { font-weight: 700; }
+.tv-st.ok { color: #9ee07a; } .tv-st.wait { color: #ffc24b; } .tv-st.info { color: #7ec8ff; } .tv-st.bad { color: #ff8a7a; }
+.tv-status { margin: 0; font-size: 1.35rem; font-weight: 700; }
+.tv-status.ok { color: #9ee07a; } .tv-status.wait { color: #ffc24b; } .tv-status.info { color: #7ec8ff; } .tv-status.bad { color: #ff8a7a; }
+.tv-note { margin: -1.4rem var(--tv-sx) 2rem 2rem; font-size: 1.25rem; color: var(--tv-muted); }
+.tv-note.bad { color: #ff8a7a; }
+.tv-over.dim { color: var(--tv-muted); }
+.tv-chip.taken { opacity: .55; }
+.tv-chip svg.i { width: 1.2rem; height: 1.2rem; }
+.tv-btn:disabled { opacity: .5; }
+.tv-gridh { grid-column: 1 / -1; margin: 1.4rem 0 0; font-size: 1.5rem; }
