@@ -1,12 +1,12 @@
 /* TV mode (ui/tv.ts): read from across the room with a remote. */
-html[data-tv] { cursor: none; }
-html[data-tv] :focus-visible,
-html[data-tv] :focus { outline: 4px solid var(--accent); outline-offset: 4px; border-radius: 10px; }
-html[data-tv] input:focus, html[data-tv] select:focus, html[data-tv] textarea:focus { outline-offset: 2px; }
+html[data-tv]:not([data-tv-app]) { cursor: none; }
+html[data-tv]:not([data-tv-app]) :focus-visible,
+html[data-tv]:not([data-tv-app]) :focus { outline: 4px solid var(--accent); outline-offset: 4px; border-radius: 10px; }
+html[data-tv]:not([data-tv-app]) input:focus, html[data-tv]:not([data-tv-app]) select:focus, html[data-tv]:not([data-tv-app]) textarea:focus { outline-offset: 2px; }
 /* posters and tiles lift when focused, like every TV launcher */
-html[data-tv] a:focus-visible .ph, html[data-tv] button:focus-visible .ph,
-html[data-tv] a:focus .ph, html[data-tv] button:focus .ph { transform: scale(1.06); box-shadow: 0 10px 30px rgb(0 0 0 / .45); transition: transform .15s ease, box-shadow .15s ease; }
-html[data-tv] .ph { transition: transform .15s ease; }
-html[data-tv] .scrim .dialog :focus { outline-width: 3px; }
-@media (prefers-reduced-motion: reduce) { html[data-tv] .ph { transition: none; } html[data-tv] :focus .ph { transform: none; } }
+html[data-tv]:not([data-tv-app]) a:focus-visible .ph, html[data-tv]:not([data-tv-app]) button:focus-visible .ph,
+html[data-tv]:not([data-tv-app]) a:focus .ph, html[data-tv]:not([data-tv-app]) button:focus .ph { transform: scale(1.06); box-shadow: 0 10px 30px rgb(0 0 0 / .45); transition: transform .15s ease, box-shadow .15s ease; }
+html[data-tv]:not([data-tv-app]) .ph { transition: transform .15s ease; }
+html[data-tv]:not([data-tv-app]) .scrim .dialog :focus { outline-width: 3px; }
+@media (prefers-reduced-motion: reduce) { html[data-tv]:not([data-tv-app]) .ph { transition: none; } html[data-tv]:not([data-tv-app]) :focus .ph { transform: none; } }
 .tv-notes { text-align: left; margin: 8px auto 0; max-width: 46ch; font-family: var(--font-read); color: var(--muted); }

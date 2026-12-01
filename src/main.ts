@@ -15,13 +15,17 @@ import { checkTvUpdate, initTv } from './ui/tv';
 
 async function boot(): Promise<void> {
   installImageFallback();
-  initTv();
+  const tv = initTv();
   const backend = await createBackend();
   if (backend.mode === 'demo') document.documentElement.dataset.demo = '';
 
   let router: Router | undefined;
-  const shell = mountShell({ backend, navigate: p => router?.navigate(p) });
-  router = new Router({ routes, backend, shell, view: shell.view });
+  // TV mode (the Google TV app, or ?tv=1): a separate remote-first interface on the same router and pages contract
+  const shell = tv
+    ? (await import('./tv/shell')).mountTvShell({ backend, navigate: p => router?.navigate(p) })
+    : mountShell({ backend, navigate: p => router?.navigate(p) });
+  const table = tv ? (await import('./tv/routes')).tvRoutes : routes;
+  router = new Router({ routes: table, backend, shell, view: shell.view });
   initMotion();
 
   shell.setUser(backend.currentUser());

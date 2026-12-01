@@ -43,8 +43,13 @@ function candidates(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(visible);
 }
 
+/** The TV shell's say on Back: true = handled, false = leave, null = do the usual. */
+let backHook: (() => boolean | null) | null = null;
+export function setBackHook(fn: (() => boolean | null) | null): void { backHook = fn; }
+
 function focusEl(el: HTMLElement): void {
   el.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+  if (document.documentElement.hasAttribute('data-tv-app')) return; // the TV shell scrolls rows itself (focusin)
   el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
@@ -52,7 +57,7 @@ function focusEl(el: HTMLElement): void {
 export function focusFirst(): void {
   const root = scope();
   const main = root === document.body ? document.querySelector<HTMLElement>('#view') ?? root : root;
-  const el = candidates(main)[0] ?? candidates(root)[0];
+  const el = main.querySelector<HTMLElement>('[data-first]') ?? candidates(main)[0] ?? candidates(root)[0];
   if (el) focusEl(el);
 }
 
@@ -61,7 +66,7 @@ let synthetic = false;
 function onKey(e: KeyboardEvent): void {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
   // Esc on a keyboard (or Back on a remote that sends Escape) that nothing else used: go back a page
-  if (e.key === 'Escape' && !synthetic) { if (pageBack()) e.preventDefault(); return; }
+  if (e.key === 'Escape' && !synthetic) { const h = backHook?.(); if (h ?? pageBack()) e.preventDefault(); return; }
   const dir = dirOf(e.key);
   if (!dir) return;
   const t = e.target as HTMLElement | null;
@@ -87,12 +92,18 @@ export function back(): boolean {
   try { target.dispatchEvent(esc); } finally { synthetic = false; }
   if (esc.defaultPrevented) return true;
   if (document.fullscreenElement) { void document.exitFullscreen(); return true; }
+  const hooked = backHook?.();
+  if (hooked != null) return hooked;
   return pageBack();
 }
 
 function pageBack(): boolean {
   const h = location.hash;
-  if (h && h !== '#/' && !/^#\/home(\/|$)/.test(h) && !h.startsWith('#/login')) { history.back(); return true; }
+  if (h && h !== '#/' && !/^#\/home(\/|$)/.test(h) && !h.startsWith('#/login')) {
+    // opened straight onto a deep page (nothing to go back to): go home instead of leaving
+    if (history.length <= 1) location.hash = '#/'; else history.back();
+    return true;
+  }
   return false;
 }
 

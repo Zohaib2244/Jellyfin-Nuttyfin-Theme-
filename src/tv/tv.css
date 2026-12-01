@@ -1,0 +1,147 @@
+/*
+ * Nuttyfin TV (10-foot UI). Everything is sized in rem and the root size follows the screen width, so a 1080p TV,
+ * a 4K TV and a browser window all get the same layout. Safe area: 5% at the sides, 4% top and bottom (TV overscan).
+ * Always dark (a lit room-filling white page is unpleasant on a TV). Focus is the one bright thing on screen.
+ */
+html[data-tv-app] {
+  font-size: calc(100vw / 120); /* 16px on a 1920-wide screen */
+  --tv-bg: #0f0c0a; --tv-text: #f6efe7; --tv-muted: #b9aea2; --tv-dim: #7d7268;
+  --tv-card: #1d1814; --tv-line: rgb(255 255 255 / .12); --tv-accent: #ff6b2b; --tv-ring: #ffffff;
+  --tv-sx: 5vw; --tv-sy: 4vh; --tv-nav: 6.5rem;
+  background: var(--tv-bg); color-scheme: dark;
+}
+html[data-tv-app] body { margin: 0; background: var(--tv-bg); color: var(--tv-text); font-family: var(--font-read, system-ui); overflow: hidden; height: 100vh; cursor: none; }
+html[data-tv-app] :focus { outline: none; }
+html[data-tv-app] .skip { display: none; }
+
+/* ── backdrop that follows focus ── */
+.tv-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.tv-bg img { position: absolute; inset: 0 0 0 auto; width: 78%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
+.tv-bg img.on { opacity: 1; }
+.tv-bg-shade { position: absolute; inset: 0; background:
+  linear-gradient(90deg, var(--tv-bg) 22%, rgb(15 12 10 / .88) 38%, rgb(15 12 10 / .25) 70%, rgb(15 12 10 / .15)),
+  linear-gradient(0deg, var(--tv-bg) 4%, rgb(15 12 10 / .7) 38%, transparent 62%); }
+
+/* ── side menu: icons only until focus comes in, then it opens with labels ── */
+.tv-nav { position: fixed; z-index: 5; inset: 0 auto 0 0; width: var(--tv-nav); padding: var(--tv-sy) 0 var(--tv-sy) 1.6rem; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 2.2rem; transition: width .22s ease, background .22s ease; }
+.tv-nav.open { width: 21rem; background: linear-gradient(90deg, rgb(10 8 6 / .97) 70%, rgb(10 8 6 / 0)); }
+.tv-nav ul { list-style: none; margin: auto 0; padding: 0; display: grid; gap: .6rem; }
+.tv-nav a { display: flex; align-items: center; gap: 1.4rem; height: 3.6rem; padding: 0 .9rem; border-radius: 1.8rem; color: var(--tv-muted); text-decoration: none; font-size: 1.45rem; font-weight: 700; white-space: nowrap; width: fit-content; }
+.tv-nav a svg.i { width: 1.9rem; height: 1.9rem; flex: none; }
+.tv-nav a span { opacity: 0; transition: opacity .15s ease; }
+.tv-nav.open a span { opacity: 1; }
+.tv-nav a.on { color: var(--tv-text); }
+.tv-nav a.on svg.i { color: var(--tv-accent); }
+.tv-nav a:focus { background: var(--tv-text); color: var(--tv-bg); }
+.tv-nav a:focus svg.i { color: var(--tv-bg); }
+.tv-brand { display: flex; align-items: center; gap: 1rem; padding-left: .35rem; font: 1.7rem var(--font-px, monospace); }
+.tv-brand svg { width: 2.75rem; height: 2.75rem; flex: none; }
+.tv-brand b { font-weight: 400; opacity: 0; transition: opacity .15s; }
+.tv-brand em { font-style: normal; color: var(--tv-accent); }
+.tv-nav.open .tv-brand b { opacity: 1; }
+.tv-me { margin-top: auto; }
+.tv-ava { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; flex: none; border-radius: 50%; background: var(--tv-accent); color: #17130f; font-size: 1.1rem; }
+
+/* ── page area ── */
+.tv-main { position: relative; z-index: 1; height: 100vh; margin-left: var(--tv-nav); overflow: hidden; }
+html[data-tv-bare] .tv-nav, html[data-tv-bare] .tv-bg { display: none; }
+html[data-tv-bare] .tv-main { margin-left: 0; overflow: auto; }
+html[data-tv-bare][data-tv-app] { font-size: 16px; } /* login and the player are the regular app's screens: their own sizes */
+.tv-page { height: 100vh; display: flex; flex-direction: column; box-sizing: border-box; padding-top: var(--tv-sy); }
+.tv-rows { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 0 0 30vh; scroll-padding: 0; }
+.tv-quiet { margin: 2rem var(--tv-sx) 0 2rem; font-size: 1.5rem; color: var(--tv-muted); }
+
+/* ── hero: big title panel that follows focus ── */
+.tv-hero { flex: none; height: 46vh; box-sizing: border-box; padding: 3vh var(--tv-sx) 2.4vh 2rem; display: flex; flex-direction: column; justify-content: flex-end; gap: .9rem; max-width: 62rem; }
+.tv-hero.small { height: 30vh; }
+.tv-hero.in > * { animation: tv-rise .35s ease both; }
+.tv-hero.in > *:nth-child(2) { animation-delay: .04s; } .tv-hero.in > *:nth-child(3) { animation-delay: .08s; } .tv-hero.in > *:nth-child(4) { animation-delay: .12s; }
+@keyframes tv-rise { from { opacity: 0; transform: translateY(.8rem); } to { opacity: 1; transform: none; } }
+.tv-logo { display: block; max-width: 30rem; max-height: 9.5rem; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 .3rem 1rem rgb(0 0 0 / .6)); }
+.tv-htitle { margin: 0; font: 700 3.6rem/1.05 var(--font-read, system-ui); letter-spacing: -.02em; text-shadow: 0 .2rem 1.2rem rgb(0 0 0 / .6); }
+.tv-hsub { margin: 0; font-size: 1.6rem; font-weight: 700; }
+.tv-meta { margin: 0; font-size: 1.35rem; color: var(--tv-muted); font-weight: 700; }
+.tv-over { margin: 0; font-size: 1.35rem; line-height: 1.5; color: var(--tv-text); opacity: .9; max-width: 52rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ── rows ── */
+.tv-row { padding: 0 0 2.6rem; }
+.tv-row h2 { margin: 0 0 1rem 2rem; font-size: 1.6rem; font-weight: 700; color: var(--tv-text); }
+.tv-track { position: relative; display: flex; gap: 1.4rem; overflow: hidden; padding: 1.2rem var(--tv-sx) 1.6rem 2rem; margin: -1.2rem 0 -1.6rem; scroll-behavior: smooth; }
+.tv-row.chips { padding-bottom: 1.6rem; }
+.tv-row.chips h2 { margin-bottom: .4rem; }
+
+/* ── cards: the focused one grows and gets a white ring; nothing depends on hover ── */
+.tv-card { flex: none; display: block; color: var(--tv-text); text-decoration: none; transition: transform .18s ease; transform-origin: center 60%; }
+.tv-card .tv-art { position: relative; display: block; overflow: hidden; border-radius: .9rem; background: var(--tv-card); box-shadow: 0 .4rem 1.2rem rgb(0 0 0 / .35); }
+.tv-card .tv-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.tv-ph { position: absolute; inset: auto 1rem 1rem; font-size: 1.2rem; font-weight: 700; color: var(--tv-muted); }
+.tv-card.poster { width: 11.5rem; }
+.tv-card.poster .tv-art { aspect-ratio: 2 / 3; }
+.tv-card.wide { width: 22rem; }
+.tv-card.wide .tv-art { aspect-ratio: 16 / 9; }
+.tv-cap { display: grid; gap: .2rem; padding: .8rem .2rem 0; }
+.tv-cap b { font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-cap small { font-size: 1.1rem; color: var(--tv-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-card:focus { transform: scale(1.09); z-index: 2; position: relative; }
+.tv-card:focus .tv-art { box-shadow: 0 0 0 .28rem var(--tv-ring), 0 1.2rem 2.6rem rgb(0 0 0 / .7); }
+.tv-prog { position: absolute; z-index: 2; left: .7rem; right: .7rem; bottom: .7rem; height: .4rem; border-radius: .2rem; background: rgb(255 255 255 / .3); }
+.tv-prog b { display: block; height: 100%; border-radius: inherit; background: var(--tv-accent); }
+.tv-seen { position: absolute; z-index: 2; top: .6rem; right: .6rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgb(0 0 0 / .65); color: #9ee07a; }
+.tv-seen svg.i { width: 1.2rem; height: 1.2rem; }
+
+/* ── grid (Films / Shows, search results) ── */
+.tv-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, 11.5rem); gap: 2.4rem 1.4rem; padding: 1.2rem var(--tv-sx) 2rem 2rem; }
+
+/* ── buttons and chips ── */
+.tv-acts { display: flex; flex-wrap: wrap; gap: 1rem; padding: .6rem var(--tv-sx) 2.6rem 2rem; }
+.tv-btn { display: inline-flex; align-items: center; gap: .8rem; height: 3.6rem; padding: 0 1.8rem; border-radius: 1.8rem; border: 0; background: rgb(255 255 255 / .14); color: var(--tv-text); font: 700 1.35rem var(--font-read, system-ui); text-decoration: none; cursor: none; transition: transform .15s ease, background .15s; }
+.tv-btn svg.i { width: 1.6rem; height: 1.6rem; }
+.tv-btn.on svg.i { color: var(--tv-accent); }
+.tv-btn:focus { background: var(--tv-text); color: var(--tv-bg); transform: scale(1.06); }
+.tv-btn:focus svg.i { color: var(--tv-bg); }
+.tv-btn.primary:focus, .tv-btn.primary { background: var(--tv-text); color: var(--tv-bg); }
+.tv-btn.primary:not(:focus) { background: rgb(255 255 255 / .9); }
+.tv-chip { flex: none; display: inline-flex; align-items: center; gap: .6rem; height: 3rem; padding: 0 1.4rem; border-radius: 1.5rem; border: .14rem solid var(--tv-line); background: rgb(255 255 255 / .06); color: var(--tv-muted); font: 700 1.2rem var(--font-read, system-ui); text-decoration: none; white-space: nowrap; transition: transform .15s ease; }
+.tv-chip small { font-size: .95rem; color: var(--tv-accent); }
+.tv-chip.on { color: var(--tv-text); border-color: var(--tv-accent); }
+.tv-chip:focus { background: var(--tv-text); color: var(--tv-bg); border-color: var(--tv-text); transform: scale(1.06); }
+
+/* ── title page ── */
+.tv-title .tv-hero { height: auto; min-height: 52vh; padding-bottom: 1.6rem; }
+.tv-title .tv-over { -webkit-line-clamp: 4; }
+
+/* ── search ── */
+.tv-search { flex-direction: row; gap: 2rem; }
+.tv-kb { flex: none; width: 27rem; padding: 0 0 0 2rem; display: flex; flex-direction: column; gap: 1.4rem; }
+.tv-q { margin: 6vh 0 0; min-height: 3.6rem; padding: 0 1.2rem; display: flex; align-items: center; border-radius: .8rem; background: rgb(255 255 255 / .08); font-size: 1.7rem; font-weight: 700; overflow: hidden; white-space: nowrap; }
+.tv-q .ph { color: var(--tv-dim); font-size: 1.25rem; }
+.tv-caret { display: inline-block; width: .15rem; height: 1.8rem; margin-left: .2rem; background: var(--tv-accent); animation: tv-blink 1s steps(1) infinite; }
+@keyframes tv-blink { 50% { opacity: 0; } }
+.tv-keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; }
+.tv-key { height: 3.6rem; border: 0; border-radius: .6rem; background: rgb(255 255 255 / .07); color: var(--tv-text); font: 700 1.45rem var(--font-read, system-ui); text-transform: uppercase; display: grid; place-items: center; transition: transform .12s ease; }
+.tv-key.wide { grid-column: span 2; display: flex; justify-content: center; gap: .5rem; font-size: 1.05rem; text-transform: none; }
+.tv-key svg.i { width: 1.3rem; height: 1.3rem; }
+.tv-key:focus { background: var(--tv-text); color: var(--tv-bg); transform: scale(1.1); }
+.tv-results { flex: 1; min-width: 0; display: flex; flex-direction: column; height: calc(100vh - var(--tv-sy)); }
+.tv-results .tv-hero.small { height: 24vh; padding-left: 1rem; }
+.tv-results .tv-grid { padding-left: 1rem; }
+
+/* ── me ── */
+.tv-me-page .tv-hero { height: 40vh; }
+
+/* ── toasts ── */
+.tv-toasts { position: fixed; z-index: 9; right: var(--tv-sx); bottom: var(--tv-sy); display: grid; gap: .6rem; }
+.tv-toast { margin: 0; padding: 1rem 1.6rem; border-radius: 1rem; background: var(--tv-text); color: var(--tv-bg); font-size: 1.3rem; font-weight: 700; box-shadow: 0 .6rem 1.6rem rgb(0 0 0 / .5); }
+
+/* dialogs from shared code (updates, errors) on the TV: bigger type */
+html[data-tv-app] .scrim .dialog { font-size: 1.3rem; }
+html[data-tv-app] .scrim .dialog :focus { outline: .25rem solid var(--tv-ring); outline-offset: .2rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-card, .tv-btn, .tv-chip, .tv-key, .tv-nav, .tv-bg img { transition: none; }
+  .tv-hero.in > * { animation: none; }
+}
+
+.tv-grid .tv-quiet { grid-column: 1 / -1; margin: 0; }
+.tv-meta svg.i { width: 1.2rem; height: 1.2rem; vertical-align: -.15rem; color: #ffc24b; }
