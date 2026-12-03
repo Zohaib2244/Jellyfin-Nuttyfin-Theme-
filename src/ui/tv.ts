@@ -5,7 +5,7 @@
  *     the A-Z rail) call preventDefault and win: this listener runs last, on window.
  *   - Back: window.nuttyfinBack() is called by the Android app. It closes the top dialog or menu (an Escape),
  *     else goes back a page; false means "nothing left, leave the app".
- * ?tv=0 turns it off again. The choice is remembered on this device.
+ * The TV app is always in TV mode. In a browser, ?tv=1 turns it on for that tab only; ?tv=0 turns it off.
  */
 import { dirOf, pickNext } from '../lib/spatial';
 import type { Backend } from '../api/backend';
@@ -18,10 +18,12 @@ const KEY = 'tvMode';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), summary';
 
 export function wantsTv(search = location.search, ua = navigator.userAgent): boolean {
+  // an old build remembered ?tv=1 for good, which left PCs stuck on the TV look; forget that
+  store.remove(KEY);
   const q = new URLSearchParams(search).get('tv');
-  if (q === '1') store.set(KEY, true);
-  if (q === '0') store.set(KEY, false);
-  return /NuttyfinTV/.test(ua) || store.get<boolean>(KEY, false);
+  if (q === '1') tabStore.set(KEY, true);
+  if (q === '0') tabStore.set(KEY, false);
+  return /NuttyfinTV/.test(ua) || tabStore.get<boolean>(KEY, false);
 }
 
 const visible = (el: HTMLElement): boolean => {
