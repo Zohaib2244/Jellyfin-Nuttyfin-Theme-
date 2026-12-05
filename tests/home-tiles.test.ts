@@ -14,9 +14,9 @@ describe('tile registry', () => {
   it('has the four tabs and the tiles the brief asks for, in the right tabs', () => {
     expect(TABS.map(t => t.label)).toEqual(['Home', 'Continue Watching', 'Explore', 'Newly Added']);
     const ids = (tab: Parameters<typeof tilesOf>[0]) => tilesOf(tab).map(t => t.id).sort();
-    expect(ids('home')).toEqual(['cwmini', 'keep', 'new', 'next']);
+    expect(ids('home')).toEqual(['ask', 'cwmini', 'keep', 'new', 'next']);
     expect(ids('continue')).toEqual(['finish', 'leaving', 'onthego', 'sets']);
-    expect(ids('explore')).toEqual(['because', 'genres', 'mood', 'recs', 'short', 'tv']);
+    expect(ids('explore')).toEqual(['because', 'genres', 'mood', 'recs', 'short', 'shows', 'tv']);
     expect(ids('new')).toEqual(['coming', 'newfilms', 'newhero', 'newshows']);
   });
   it('tiles of a tab do not overlap on the 12-column grid', () => {

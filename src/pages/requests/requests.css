@@ -3,7 +3,6 @@
 .rq { --rq-gap: 16px; --rq-tile: 150px; min-width: 0; max-width: 100%; }
 .rq #rq-panel, .rq #rq-panel > div { min-width: 0; max-width: 100%; }
 @keyframes rq-rise { from { opacity: 0; transform: translateY(8px); } }
-@keyframes rq-shimmer { to { background-position: -120% 0; } }
 @keyframes rq-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .rq *, .dialog.rq-dlg * { animation: none !important; } }
 
@@ -29,7 +28,7 @@
 .rq .rq-fchip .n:empty { display: none; }
 
 /* skeletons */
-.rq .rq-sk { display: block; border-radius: 8px; background: linear-gradient(100deg, var(--raise) 30%, color-mix(in srgb, var(--raise) 70%, var(--text)) 50%, var(--raise) 70%) 0 0 / 220% 100%; animation: rq-shimmer 1.4s linear infinite; }
+.rq .rq-sk { display: block; border-radius: 8px; background-color: var(--raise); background-image: linear-gradient(var(--panel) 1px, transparent 1px), linear-gradient(90deg, var(--panel) 1px, transparent 1px); background-size: 8px 8px; background-position: -1px -1px; animation: px-pulse 1.2s steps(1, end) infinite; }
 .rq .rq-skgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px 14px; }
 .rq .rq-skgrid > div { display: grid; gap: 8px; }
 .rq .rq-sk.poster { aspect-ratio: 2 / 3; }

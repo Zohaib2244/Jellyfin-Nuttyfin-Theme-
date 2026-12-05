@@ -4,6 +4,8 @@ import type { Episode, Title } from '../../../api/types';
 import { parseDate, relativeTime } from '../../../lib/format';
 import { html, type SafeHtml } from '../../../lib/html';
 import { store } from '../../../lib/storage';
+import { applyWatched, showSeenMark } from '../../../state/prefs';
+import { seenTag } from '../../../ui/seen';
 import { icon } from '../../../ui/icons';
 import { nutbot } from '../../../ui/nutbot';
 import { detailsPath, img, ph, posterUrl, seerrPoster, thumbUrl } from '../art';
@@ -91,7 +93,7 @@ export const newHeroTile: TileDef = {
 
 /* ── new films ── one fixed range (the last two months, newest first); each card says how long ago it came ── */
 export const newFilmsTile: TileDef = {
-  id: 'newfilms', tab: 'new', title: 'New films', icon: 'film', place: [1, 4, 12, 4], minH: 0,
+  id: 'newfilms', tab: 'new', title: 'New films', icon: 'film', place: [1, 4, 12, 4], minH: 0, watched: 'recent',
   mount(host, ctx) {
     loadInto<Title[]>(host, ctx, {
       head: tileHead('newfilms', 'film', 'New films'),
@@ -100,11 +102,11 @@ export const newFilmsTile: TileDef = {
       fetch: () => ctx.data.recent(60, 'movie'),
       render(all) {
         const now = ctx.now();
-        const list = all.filter(t => { const d = parseDate(t.added); return !!d && now.getTime() - d.getTime() <= 60 * 864e5; }).slice(0, 14);
+        const list = applyWatched(all.filter(t => { const d = parseDate(t.added); return !!d && now.getTime() - d.getTime() <= 60 * 864e5; }), 'recent').slice(0, 14);
         return html`${tileHead('newfilms', 'film', 'New films', { count: `${list.length} in the last two months`, arrows: list.length > 5 })}
-          ${list.length ? html`<div class="nlrail">${list.map(t => html`<a class="nli" href="#${detailsPath(t)}" aria-label="${t.name}, film, ${t.year ?? ''}, added ${ago(t, now).toLowerCase()}">
-          <span class="pst ph" ${ph(t.id, t.name)}>${badge(t, now)}${img(posterUrl(t, 300))}</span>
-          <span><b>${t.name}</b><small>${[t.year, t.runtimeMin ? runtime(t.runtimeMin) : ''].filter(Boolean).join(' · ')}</small></span></a>`)}</div>` : quiet('No new films in the last two months.')}
+          ${list.length ? html`<div class="nlrail">${list.map(t => { const seen = showSeenMark(t, 'recent'); return html`<a class="nli" href="#${detailsPath(t)}" aria-label="${t.name}, film, ${t.year ?? ''}${seen ? ', seen' : ''}, added ${ago(t, now).toLowerCase()}">
+          <span class="pst ph${seen ? ' is-seen' : ''}" ${ph(t.id, t.name)}>${badge(t, now)}${img(posterUrl(t, 300))}${seen ? seenTag() : ''}</span>
+          <span><b>${t.name}</b><small>${[t.year, t.runtimeMin ? runtime(t.runtimeMin) : ''].filter(Boolean).join(' · ')}</small></span></a>`; })}</div>` : quiet('No new films in the last two months.')}
         <div class="nlfoot"><span>Newest first</span><a class="linkbtn" href="#/movies">Browse all movies${icon('next')}</a></div>`;
       },
     });

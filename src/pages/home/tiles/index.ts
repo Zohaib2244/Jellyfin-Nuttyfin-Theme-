@@ -2,13 +2,14 @@
  * Every Home tile, and the tab it lives in. A tile belongs to EXACTLY ONE tab (docs/DESIGN-RULES.md): `tabOf` and
  * `assertUniqueTiles` enforce it (tests/home-tiles.test.ts runs it, and the page refuses to start otherwise).
  */
-import { becauseTile, genresTile, moodTile, recsTile, shortTile, tvTile } from './explore';
+import { becauseTile, genresTile, moodTile, recsTile, shortTile, showsTile, tvTile } from './explore';
 import { finishTile, leavingTile, onTheGoTile, setsTile } from './continue';
 import { cwMiniTile } from './cwmini';
 import { keepTile } from './keep';
 import { nextTile } from './next';
 import { comingTile, newFilmsTile, newHeroTile, newShowsTile } from './newly';
 import { whatsNewTile } from './whatsnew';
+import { askTile } from './ask';
 import type { HomeTab, TileDef } from '../tile';
 
 export const TABS: ReadonlyArray<{ id: HomeTab; label: string }> = [
@@ -18,11 +19,11 @@ export const TABS: ReadonlyArray<{ id: HomeTab; label: string }> = [
 
 export const TILES: readonly TileDef[] = [
   // Home
-  keepTile, cwMiniTile, nextTile, whatsNewTile, // phone order: hero, then what you are partway through
+  keepTile, cwMiniTile, nextTile, whatsNewTile, askTile, // phone order: hero, then what you are partway through
   // Continue Watching
   onTheGoTile, finishTile, setsTile, leavingTile,
   // Explore
-  recsTile, moodTile, shortTile, tvTile, becauseTile, genresTile,
+  recsTile, showsTile, moodTile, shortTile, tvTile, becauseTile, genresTile,
   // Newly Added
   newHeroTile, newFilmsTile, newShowsTile, comingTile,
 ];

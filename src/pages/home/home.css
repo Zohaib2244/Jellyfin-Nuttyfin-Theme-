@@ -66,9 +66,8 @@ a.row2:hover { background: var(--raise); }
 @keyframes chipflip { from { opacity: 0; transform: scale(.85); } }
 .phn { font-family: var(--font-read); }
 
-/* ── Skeletons (shimmer; static under reduced motion) ── */
-.sk { display: block; border-radius: 8px; background: linear-gradient(100deg, var(--raise) 30%, color-mix(in srgb, var(--raise) 70%, var(--text)) 50%, var(--raise) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
-@keyframes shimmer { to { background-position: -220% 0; } }
+/* ── Skeletons (pixel grid that pulses in steps; static under reduced motion) ── */
+.sk { display: block; border-radius: 8px; background-color: var(--raise); background-image: linear-gradient(var(--panel) 1px, transparent 1px), linear-gradient(90deg, var(--panel) 1px, transparent 1px); background-size: 8px 8px; background-position: -1px -1px; animation: px-pulse 1.2s steps(1, end) infinite; }
 .sk-fill { position: absolute; inset: 0; border-radius: 0; }
 .sk-rows { display: flex; flex-direction: column; gap: 10px; }
 .sk-row { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; }
@@ -148,41 +147,32 @@ a.row2:hover { background: var(--raise); }
 .epdots i.n { background: var(--accent); animation: nowdot 1.6s ease-in-out infinite; }
 @keyframes nowdot { 50% { opacity: .45; } }
 
-/* ── Recently added (Home): newest titles on the left, a still tilted poster collage on the right ── */
-.nw { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(150px, 40%) 1fr; }
-.nw .txt { padding: 14px 14px 14px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 0; position: relative; z-index: 2; background: linear-gradient(90deg, var(--panel) calc(100% - 14px), transparent); margin-right: -14px; }
-.coll { position: relative; overflow: hidden; display: grid; grid-template-columns: repeat(var(--nc, 3), 1fr); gap: 10px; padding: 0 12px 0 4px; transform: rotate(-6deg) scale(1.18); transform-origin: 60% 50%; -webkit-mask: linear-gradient(180deg, transparent, #000 16%, #000 84%, transparent); mask: linear-gradient(180deg, transparent, #000 16%, #000 84%, transparent); }
-.coll .col { overflow: hidden; min-height: 0; }
-.coll .strip { display: flex; flex-direction: column; gap: 10px; }
+/* poster card used across Home tiles */
 .pst { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 9px; overflow: hidden; border: var(--bw) solid var(--line); text-decoration: none; }
 .pst img { width: 100%; height: 100%; object-fit: cover; }
 .pst:focus-visible { border-color: var(--accent); z-index: 2; }
 .pst .pday, .nsc .pday { position: absolute; top: 5px; left: 5px; z-index: 1; font-family: var(--font-read); font-weight: 700; font-size: 12px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
 .pday.old { background: rgba(10, 8, 6, .75); color: #fff; }
-.coll .col:nth-child(n+4) { display: none; }
-@container (min-width: 700px) { .coll { --nc: 5; } .coll .col:nth-child(4), .coll .col:nth-child(5) { display: block; } .nw { grid-template-columns: minmax(230px, 36%) 1fr; } }
-@container (min-width: 1000px) { .coll { --nc: 7; } .coll .col:nth-child(n+4) { display: block; } .nw { grid-template-columns: minmax(240px, 28%) 1fr; } }
-.nwl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-height: 0; overflow: hidden; }
-.nwl li { display: flex; flex: 1 1 60px; min-height: 60px; max-height: 78px; }
-.nwl li > a { flex: 1; }
-.nwl a { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 60px; padding: 2px 6px 2px 2px; border-radius: 8px; color: var(--text); text-decoration: none; font-family: var(--font-read); }
-.nwl a:hover { background: var(--raise); }
-.nwl a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.nwl .ph { width: 38px; height: 56px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); }
-.nwl .ph img { width: 100%; height: 100%; object-fit: cover; }
-.nwl .ph[data-t]::before { font-size: 0; }
-.nwl b { display: block; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nwl small { display: block; margin-top: 1px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* phones and tablets: the list on top (5 rows), a short band of the collage under it */
-@media (max-width: 1099px) {
-  .nw { position: static; grid-template-columns: 1fr; grid-template-rows: auto 190px; }
-  .nw .txt { padding: 14px 16px 8px; margin-right: 0; background: none; }
-  .nwl li { flex: none; }
-  .nwl li:nth-child(n+6) { display: none; }
-  .coll { padding: 0 16px; transform: rotate(-6deg) scale(1.1); }
-  .coll { --nc: 4; } .coll .col:nth-child(4) { display: block; }
-}
-@media (min-width: 640px) and (max-width: 1099px) { .coll { --nc: 6; } .coll .col:nth-child(-n+6) { display: block; } }
+
+/* ── Recently added (Home): the arrivals line. A rail with a dot + stamp per title, the poster hanging under it ── */
+.pad.arr { gap: 8px; }
+.arrl.hstrip { list-style: none; margin: 0; padding: 0 2px 6px; position: relative; flex: 1 1 auto; min-height: 0; grid-auto-columns: 104px; gap: 14px; align-items: start; }
+.arri::before { content: ''; position: absolute; left: 0; right: -14px; top: 9px; height: 2px; background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px); }
+.arri:last-child::before { right: 0; }
+.arri { position: relative; min-width: 0; }
+.arri a { display: grid; grid-template-rows: auto auto auto; gap: 6px; color: var(--text); text-decoration: none; }
+.arri a:focus-visible { outline: none; }
+.arri a:focus-visible .pst { border-color: var(--accent); }
+.arrw { position: relative; width: max-content; max-width: 100%; padding-right: 6px; background: var(--panel); display: flex; align-items: center; gap: 6px; height: 20px; font-family: var(--font-px); font-size: 12px; letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
+.arrw i { position: relative; width: 10px; height: 10px; flex: none; background: var(--panel); border: 2px solid var(--muted); transform: rotate(45deg); }
+.arri.fresh .arrw { color: var(--accent); }
+.arri.fresh .arrw i { background: var(--accent); border-color: var(--accent); }
+.arri .pst { width: 100%; }
+.arri .arrk { position: absolute; top: 5px; left: 5px; z-index: 2; padding: 0 6px; border-radius: 6px; background: rgba(10, 8, 6, .78); color: #f6f0e4; font: 700 11px/18px var(--font-read); }
+.arri b { display: block; font: 700 13px var(--font-read); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arri a:hover b { color: var(--accent); }
+@media (min-width: 1360px) { .arrl.hstrip { grid-auto-columns: 118px; } }
+@media (max-width: 1099px) { .arrl.hstrip { grid-auto-columns: 112px; } }
 
 /* ── Compact Continue watching (Home) ── */
 .cwm { gap: 8px; }
@@ -494,7 +484,7 @@ body:is([data-home-tab="home"], [data-home-tab="continue"]) .nb .eyes,
   will-change: auto;
 }
 .board:is([data-tab="home"], [data-tab="continue"]) .tile > .tin { contain: paint; }
-.board:is([data-tab="home"], [data-tab="continue"]) .sk { background: var(--raise); }
+.board:is([data-tab="home"], [data-tab="continue"]) .sk { animation: none; }
 .board[data-tab="home"] .coll .strip { transform: translateY(-8%); }
 
 /* ── audit round ── */
@@ -516,3 +506,28 @@ body:is([data-home-tab="home"], [data-home-tab="continue"]) .nb .eyes,
   /* seven day buttons, each at least 44px wide, on a 360px screen */
   .days { margin: 0 -8px; gap: 0; }
 }
+
+/* ── New to request (Home): films and shows the library does not have yet; a card opens the request sheet ── */
+.pad.ask { gap: 10px; }
+.pad.ask .mchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.askl.hstrip { list-style: none; margin: 0; flex: 1 1 auto; min-height: 0; grid-auto-columns: 118px; gap: 14px; align-items: start; }
+.aski { min-width: 0; }
+.aski a { display: grid; gap: 6px; color: var(--text); text-decoration: none; }
+.aski a:focus-visible { outline: none; }
+.aski a:focus-visible .pst, .aski a:hover .pst { border-color: var(--accent); }
+.aski .askt { min-width: 0; }
+.aski .askt b { display: block; font: 700 13px var(--font-read); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aski .askt small { display: block; font: 12px var(--font-read); color: var(--muted); }
+.aski .askr { position: absolute; top: 5px; left: 5px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 6px; background: rgba(10, 8, 6, .78); color: #f6f0e4; font: 700 11px/18px var(--font-read); }
+.aski .askr svg.i { width: 11px; height: 11px; color: #f2c94c; }
+.aski .askbtn, .aski .askst { min-height: 34px; width: 100%; justify-content: center; padding: 0 8px; font-size: 13px; box-shadow: none; }
+.aski .askbtn svg.i { width: 15px; height: 15px; }
+.aski a:hover .askbtn { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.aski .askst { display: inline-flex; align-items: center; border-radius: var(--r-ctl); }
+@media (min-width: 1360px) { .askl.hstrip { grid-auto-columns: 124px; } }
+@media (max-width: 1099px) { .askl.hstrip { grid-auto-columns: 124px; } }
+
+/* Explore: film / show switch beside the chips, and counts inside chips */
+.moodrow .kseg { grid-template-columns: repeat(3, auto); flex: none; }
+.moodrow .kseg button { min-height: 40px; padding: 0 12px; font-size: 13.5px; }
+.mood .mcount { margin-left: 6px; font: 700 12px var(--font-read); opacity: .7; }

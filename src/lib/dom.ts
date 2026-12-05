@@ -50,4 +50,9 @@ export function installImageFallback(root: Document = document): void {
     const t = e.target;
     if (t instanceof HTMLImageElement) t.classList.add('broken');
   }, true);
+  // a loaded picture switches its placeholder's pixel animation off (.ph:has(> img:not(.ok)) in base.css)
+  root.addEventListener('load', e => {
+    const t = e.target;
+    if (t instanceof HTMLImageElement) { t.classList.add('ok'); t.classList.remove('broken'); }
+  }, true);
 }

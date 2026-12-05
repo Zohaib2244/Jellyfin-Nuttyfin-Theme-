@@ -54,8 +54,12 @@ export class HomeData {
     return this.get('watched', async () => (await this.backend.items({ played: true, sort: 'played', descending: true, limit: 8 })).items);
   }
   similar(id: string): Promise<Title[]> { return this.get(`similar:${id}`, () => this.backend.similar(id, 14)); }
-  genreTop(genre: string): Promise<Title[]> {
-    return this.get(`genre:${genre}`, async () => (await this.backend.items({ genres: [genre], sort: 'rating', descending: true, limit: 16 })).items);
+  genreTop(genre: string, kind?: 'movie' | 'series'): Promise<Title[]> {
+    return this.get(`genre:${genre}:${kind ?? ''}`, async () => (await this.backend.items({ genres: [genre], kind, sort: 'rating', descending: true, limit: 16 })).items);
+  }
+  /** Every show in the library, best rated first (Explore's "Your shows"). */
+  shows(): Promise<Title[]> {
+    return this.get('shows', async () => (await this.backend.items({ kind: 'series', sort: 'rating', descending: true, limit: 300 })).items);
   }
   boxsets(): Promise<CollectionProgress[]> { return this.get('boxsets', () => this.backend.boxsets(8)); }
   episodes(seriesId: string, seasonId?: string): Promise<Episode[]> {

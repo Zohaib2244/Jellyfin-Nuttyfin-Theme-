@@ -1,4 +1,5 @@
 /** Card / row markup for the library views. Pure string building (html`` escapes), no DOM access, no fetching. */
+import { seenTag } from '../../ui/seen';
 import { imageUrl } from '../../api';
 import type { Collection, Episode, ImageTags, Season, Title } from '../../api/types';
 import { phAttrs } from '../../lib/dom';
@@ -83,9 +84,10 @@ export function cardHTML(t: Title, view: ViewId, cx: CardCtx): SafeHtml {
         <a class="btn sm" href="${cx.href(watchPath(t.id, { seconds: t.progress ? ticksToSeconds(t.progress.positionTicks) : undefined }))}">${ic('play')}${t.progress ? 'Resume' : 'Play'}</a>`;
   const strip = isShow ? seasonStrip(t, cx, view === 'list') : html``;
   return html`<a class="hit" href="${cx.href(`/title/${t.id}`)}" aria-label="${t.name}${t.year ? `, ${t.year}` : ''}${seenTxt}">
-    <span class="art ph" ${raw(phAttrs(t.id, t.name))}><img src="${pic(t, wall ? 'Backdrop' : 'Primary', wall ? 640 : 400)}" alt="" loading="lazy" decoding="async">
+    <span class="art ph${!isShow && t.played ? ' is-seen' : ''}" ${raw(phAttrs(t.id, t.name))}><img src="${pic(t, wall ? 'Backdrop' : 'Primary', wall ? 640 : 400)}" alt="" loading="lazy" decoding="async">
       ${fresh || (isShow && lane === 'new') ? html`<span class="bdg l">${fresh ? html`<i>New</i>` : ''}${isShow && lane === 'new' ? html`<i>New episodes</i>` : ''}</span>` : ''}
-      ${t.is4k || (!isShow && t.played) ? html`<span class="bdg r">${t.is4k ? html`<i class="k">4K</i>` : ''}${!isShow && t.played ? html`<i class="s" title="Seen">${ic('check')}</i>` : ''}</span>` : ''}
+      ${t.is4k ? html`<span class="bdg r"><i class="k">4K</i></span>` : ''}
+      ${!isShow && t.played ? seenTag() : ''}
       ${!isShow && t.progress ? html`<span class="pbar"><i style="width:${t.progress.percent}%"></i></span>` : ''}
     </span>
     <span class="cap"><b>${t.name}</b><small>${view === 'list' && !isShow ? `${t.year ?? ''} · ${cert(t)} · ${runtime(t.runtimeMin)} · ${t.genres.slice(0, 3).join(', ')}` : cardMeta(t, cx)}</small>
@@ -144,8 +146,8 @@ export function shelfHTML(set: Collection, cx: CardCtx, inMix: (t: Title) => boo
     <div class="row">${set.items.map((m, i) => {
       const dim = !inMix(m);
       return html`<div class="lc${m.played ? ' seen' : ''}"${dim ? raw(' style="opacity:.4"') : ''}><a class="hit" href="${cx.href(`/title/${m.id}`)}" aria-label="${i + 1}. ${m.name}${m.year ? `, ${m.year}` : ''}${m.played ? ', seen' : ''}${dim ? ', outside your mix' : ''}">
-        <span class="art ph" ${raw(phAttrs(m.id, m.name))}><img src="${pic(m, 'Primary', 300)}" alt="" loading="lazy" decoding="async"><span class="num">${i + 1}</span>
-        ${m.played ? html`<span class="bdg r"><i class="s">${ic('check')}</i></span>` : ''}${m.progress ? html`<span class="pbar"><i style="width:${m.progress.percent}%"></i></span>` : ''}</span>
+        <span class="art ph${m.played ? ' is-seen' : ''}" ${raw(phAttrs(m.id, m.name))}><img src="${pic(m, 'Primary', 300)}" alt="" loading="lazy" decoding="async"><span class="num">${i + 1}</span>
+        ${m.played ? seenTag() : ''}${m.progress ? html`<span class="pbar"><i style="width:${m.progress.percent}%"></i></span>` : ''}</span>
         <span class="cap"><b>${m.name}</b><small>${m.year ?? ''}${m.runtimeMin ? ` · ${runtime(m.runtimeMin)}` : ''}</small></span></a></div>`;
     })}</div>`;
 }

@@ -3,6 +3,7 @@
  * data, so one failing tile never breaks the page: it shows a small friendly retry instead.
  * `loadInto` runs the usual loading -> content | empty | error cycle (skeleton shimmer respects reduced motion).
  */
+import type { WatchedScope } from '../../state/prefs';
 import type { Backend, User } from '../../api';
 import { html, raw, type SafeHtml } from '../../lib/html';
 import { icon, type IconName } from '../../ui/icons';
@@ -40,6 +41,8 @@ export interface TileDef {
   place: readonly [number, number, number, number];
   /** min height in px on one-column layouts (0 = fit content) */
   minH?: number;
+  /** remounted when this watched-films setting changes (src/state/prefs.ts) */
+  watched?: WatchedScope;
   /** extra class on the section (e.g. 'onimg' for tiles over artwork) */
   cls?: string;
   /** Fill `host` (the .tin box). Return a cleanup function if you start timers or listeners outside `host`. */

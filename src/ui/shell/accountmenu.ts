@@ -3,10 +3,14 @@ import type { User } from '../../api';
 import { userImageUrl } from '../../api';
 import { esc, html, raw, setHtml } from '../../lib/html';
 import { leave } from '../../lib/motion';
-import { BACKGROUND_CHOICES, PALETTES, getBackgroundPref, getPalette, getThemePref, setBackgroundPref, setPalette, setThemePref, type PaletteId, type ThemePref } from '../../state/prefs';
+import { BACKGROUND_CHOICES, PALETTES, getBackgroundPref, getPalette, getThemePref, setBackgroundPref, setPalette, setThemePref, type PaletteId, type ThemePref, WATCHED_MODES, getWatchedMode, setWatchedMode, type WatchedMode, type WatchedScope } from '../../state/prefs';
 import { BACKGROUNDS, type BackgroundId } from './pagebg';
 import { icon } from '../icons';
 
+const WATCHED_PLACES: ReadonlyArray<readonly [WatchedScope, string, string]> = [
+  ['recent', 'In Recently added', 'Home and the Newly Added tab'],
+  ['explore', 'In Explore', 'Picks, moods, "Because you watched" and genres'],
+];
 const THEMES: ReadonlyArray<[ThemePref, string, 'auto' | 'sunsm' | 'moonsm']> = [
   ['auto', 'Auto', 'auto'], ['light', 'Light', 'sunsm'], ['dark', 'Dark', 'moonsm'],
 ];
@@ -84,6 +88,15 @@ export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => vo
       b.setAttribute('aria-checked', String(on));
       b.tabIndex = on ? 0 : -1;
     }
+    for (const b of menu.querySelectorAll<HTMLElement>('[data-watched-set]')) {
+      const [scope, m] = (b.dataset.watchedSet ?? '').split(':') as [WatchedScope, WatchedMode];
+      const on = getWatchedMode(scope) === m;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+    }
+    const ws = menu.querySelector<HTMLElement>('[data-watched-sum]');
+    const word = (sc: WatchedScope): string => WATCHED_MODES.find(x => x[0] === getWatchedMode(sc))?.[1] ?? '';
+    if (ws) ws.textContent = `Recently added: ${word('recent')} · Explore: ${word('explore')}`;
     for (const b of menu.querySelectorAll<HTMLElement>('[data-theme-set]')) {
       const on = b.dataset.themeSet === theme;
       b.setAttribute('aria-checked', String(on));
@@ -104,6 +117,7 @@ export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => vo
         <div class="pm-me">${raw(picMarkup(u))}<div><b>${u.name}</b><small>${roleOf(u)} · signed in</small></div></div>
         <nav class="pm-main" aria-label="Account">
           <button type="button" data-go="look">${icon('palette')}<span>Appearance<small data-look-sum></small></span>${icon('next')}</button>
+          <button type="button" data-go="watched">${icon('eye')}<span>Watched films<small data-watched-sum></small></span>${icon('next')}</button>
           <button type="button" data-go="settings">${icon('gear')}<span>Settings<small>Profile, playback, subtitles${u.isAdmin ? ', server' : ''}</small></span>${icon('next')}</button>
         </nav>
         <button type="button" class="pm-out" data-signout>${icon('logout')}Sign out</button>
@@ -121,6 +135,13 @@ export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => vo
           const b = BACKGROUNDS.find(x => x.id === id);
           return html`<button type="button" role="radio" aria-checked="false" data-bg-set="${id}"><span class="thumbbg" data-v="${id}" aria-hidden="true"></span><span>${b?.label ?? id}</span></button>`;
         })}</div>
+      </section>
+      <section class="pm-view" data-view="watched" hidden aria-label="Watched films">
+        <div class="pm-sub"><button type="button" class="iconbtn" data-go="main" aria-label="Back">${icon('back')}</button><h2>Watched films</h2></div>
+        <p class="pm-note">What to do with films you have already seen. Keep shows them as usual, Mark adds a "Seen" band, Remove leaves them out.</p>
+        ${WATCHED_PLACES.map(([scope, label, hint]) => html`<h3 class="pm-h" id="wh-${scope}">${label}</h3><p class="pm-note sm">${hint}</p>
+        <div class="seg3" role="radiogroup" aria-labelledby="wh-${scope}">${WATCHED_MODES.map(([m, l]) =>
+          html`<button type="button" role="radio" aria-checked="false" data-watched-set="${scope}:${m}">${l}</button>`)}</div>`)}
       </section>
       <section class="pm-view" data-view="settings" hidden aria-label="Settings">
         <div class="pm-sub"><button type="button" class="iconbtn" data-go="main" aria-label="Back">${icon('back')}</button><h2>Settings</h2></div>
@@ -155,6 +176,8 @@ export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => vo
       if (th) { setThemePref(th.dataset.themeSet as ThemePref); sync(); return; }
       const pl = t.closest<HTMLElement>('[data-pal-set]');
       if (pl) { setPalette(pl.dataset.palSet as PaletteId); sync(); return; }
+      const wb = t.closest<HTMLElement>('[data-watched-set]');
+      if (wb) { const [scope, m] = (wb.dataset.watchedSet ?? '').split(':') as [WatchedScope, WatchedMode]; setWatchedMode(scope, m); sync(); return; }
       const bgb = t.closest<HTMLElement>('[data-bg-set]');
       if (bgb) { setBackgroundPref(bgb.dataset.bgSet as BackgroundId); sync(); return; }
       if (t.closest('[data-signout]')) { close(); onSignOut(); }

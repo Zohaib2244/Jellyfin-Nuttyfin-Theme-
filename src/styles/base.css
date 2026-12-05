@@ -22,13 +22,43 @@ h1, h2, h3 { font-family: var(--font-read); }
 svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 svg.px { shape-rendering: crispEdges; flex: none; }
 
-/* Image fallback: every picture sits on a gradient. Set style="--h:<hue>;--h2:<hue>" (see lib/dom.ts phStyle) */
-.ph { position: relative; background:
-  radial-gradient(120% 80% at 18% 12%, hsl(var(--h, 20) 70% 58% / .55), transparent 60%),
-  radial-gradient(90% 70% at 92% 100%, hsl(var(--h2, 60) 70% 48% / .5), transparent 62%),
-  linear-gradient(160deg, hsl(var(--h, 20) 38% 24%), hsl(var(--h2, 60) 42% 9%)); }
+/* Image fallback: a pixel grid. While a picture loads, a scatter of lit pixels twinkles in steps (opacity only, stops the
+   moment the image arrives; still under reduced motion). A missing picture keeps the grid still, with a dim scatter and its title. */
+.ph { --pxc: 8px; position: relative; isolation: isolate; background-color: var(--nested);
+  background-image: linear-gradient(var(--panel) 1px, transparent 1px), linear-gradient(90deg, var(--panel) 1px, transparent 1px);
+  background-size: var(--pxc) var(--pxc); background-position: -1px -1px; }
+.ph::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; --pxl: color-mix(in srgb, var(--accent) 55%, var(--nested));
+  background:
+    conic-gradient(at 7px 7px, transparent 75%, var(--pxl) 0) 0 0 / 40px 40px,
+    conic-gradient(at 7px 7px, transparent 75%, var(--pxl) 0) 24px 16px / 56px 56px,
+    conic-gradient(at 7px 7px, transparent 75%, color-mix(in srgb, var(--text) 22%, var(--nested)) 0) 8px 32px / 72px 48px,
+    conic-gradient(at 7px 7px, transparent 75%, color-mix(in srgb, var(--accent) 30%, var(--nested)) 0) 48px 8px / 64px 88px;
+  background-repeat: repeat; }
+.ph:has(> img:not(.ok):not(.broken))::after { opacity: .9; animation: px-twinkle 1.6s steps(1, end) infinite; animation-delay: calc(var(--h, 0) * -4ms); }
+.ph:not(:has(> img))::after, .ph:has(> img.broken)::after { opacity: .35; --pxl: color-mix(in srgb, var(--text) 30%, var(--nested)); }
+@keyframes px-pulse { 0% { opacity: 1; } 50% { opacity: .55; } }
+@keyframes px-twinkle { 0% { opacity: .9; } 25% { opacity: .25; } 50% { opacity: .65; } 75% { opacity: .1; } }
+@media (prefers-reduced-motion: reduce) { .ph:has(> img:not(.ok):not(.broken))::after { animation: none; opacity: .5; } }
 .ph > img { position: relative; }
-.ph[data-t]::before { content: attr(data-t); position: absolute; left: 8px; right: 8px; bottom: 8px; font-family: var(--font-px); font-size: 12px; line-height: 1.15; color: rgba(255, 255, 255, .88); text-shadow: 0 1px 0 rgba(0, 0, 0, .45); }
+.ph > img.broken { visibility: hidden; }
+/* small pixel loader: one lit square walking round a 2 x 2 grid of dim ones */
+.pxload { --pd: color-mix(in srgb, currentColor 22%, transparent); display: inline-block; flex: none; width: 18px; height: 18px; color: var(--accent);
+  background: linear-gradient(currentColor 0 0) 0 0 / 8px 8px no-repeat, linear-gradient(var(--pd) 0 0) 0 0 / 8px 8px no-repeat, linear-gradient(var(--pd) 0 0) 10px 0 / 8px 8px no-repeat,
+    linear-gradient(var(--pd) 0 0) 0 10px / 8px 8px no-repeat, linear-gradient(var(--pd) 0 0) 10px 10px / 8px 8px no-repeat;
+  animation: px-walk .9s steps(1, end) infinite; }
+.pxload.sm { transform: scale(.78); }
+@keyframes px-walk {
+  0% { background-position: 0 0, 0 0, 10px 0, 0 10px, 10px 10px; } 25% { background-position: 10px 0, 0 0, 10px 0, 0 10px, 10px 10px; }
+  50% { background-position: 10px 10px, 0 0, 10px 0, 0 10px, 10px 10px; } 75% { background-position: 0 10px, 0 0, 10px 0, 0 10px, 10px 10px; } }
+@media (prefers-reduced-motion: reduce) { .pxload { animation: none; } }
+.ph[data-t]::before { content: attr(data-t); position: absolute; left: 8px; right: 8px; bottom: 8px; font-family: var(--font-px); font-size: 12px; line-height: 1.15; color: var(--muted); }
+
+/* Watched film: the art dims and a "Seen" band sits across its bottom edge (src/ui/seen.ts). */
+.is-seen > img { filter: grayscale(.4) brightness(.6); }
+.seen-tag { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 5px; height: 24px; background: color-mix(in srgb, var(--ok) 88%, #000); color: #0c140e; font-family: var(--font-px); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; line-height: 1; pointer-events: none; }
+.seen-tag svg.i { width: 13px; height: 13px; stroke-width: 3.2; stroke: currentColor; fill: none; }
+.seen-tag.sm { height: 15px; font-size: 0; gap: 0; }
+.seen-tag.sm svg.i { width: 11px; height: 11px; }
 
 /* ── Buttons, chips, switches ── */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: var(--r-ctl); border: var(--bw) solid var(--line); background: var(--panel); box-shadow: var(--lift-btn); font-family: var(--font-read); font-weight: 700; font-size: 15.5px; letter-spacing: 0; cursor: pointer; text-decoration: none; transition: transform var(--d-micro) var(--ease), border-color var(--d-micro), box-shadow var(--d-micro); white-space: nowrap; color: var(--text); }

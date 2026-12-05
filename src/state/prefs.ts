@@ -86,3 +86,35 @@ export function initPrefs(): void {
   applyPalette();
   darkMQ?.addEventListener?.('change', () => { if (getThemePref() === 'auto') { applyTheme(); listeners.forEach(cb => cb()); } });
 }
+
+/* ── Watched films in the discovery widgets (owner, 2026-12-05): Keep (shown as usual), Mark (shown with a "Seen" mark)
+ *    or Remove (left out). Set separately for Recently added (Home + Newly Added) and Explore. Films only: a show keeps
+ *    getting new episodes, so it always stays. ── */
+export type WatchedMode = 'keep' | 'mark' | 'hide';
+export type WatchedScope = 'recent' | 'explore';
+export const WATCHED_MODES: ReadonlyArray<readonly [WatchedMode, string]> = [['keep', 'Keep'], ['mark', 'Mark'], ['hide', 'Remove']];
+const WATCHED_DEFAULT: Record<WatchedScope, WatchedMode> = { recent: 'mark', explore: 'hide' };
+const watchedListeners = new Set<(scope: WatchedScope) => void>();
+
+export function getWatchedMode(scope: WatchedScope): WatchedMode {
+  const v = store.get<string>(`watched.${scope}`, WATCHED_DEFAULT[scope]);
+  return v === 'keep' || v === 'mark' || v === 'hide' ? v : WATCHED_DEFAULT[scope];
+}
+export function setWatchedMode(scope: WatchedScope, mode: WatchedMode): void {
+  if (getWatchedMode(scope) === mode) return;
+  store.set(`watched.${scope}`, mode);
+  watchedListeners.forEach(cb => cb(scope));
+}
+export function onWatchedModeChange(cb: (scope: WatchedScope) => void): () => void {
+  watchedListeners.add(cb);
+  return () => { watchedListeners.delete(cb); };
+}
+
+/** A film this person has finished. */
+export const isWatchedFilm = (t: { kind: string; played?: boolean }): boolean => t.kind === 'movie' && !!t.played;
+/** The list with watched films left out when the mode is Remove (pure; `mode` defaults to the saved one). */
+export function applyWatched<T extends { kind: string; played?: boolean }>(list: readonly T[], scope: WatchedScope, mode = getWatchedMode(scope)): T[] {
+  return mode === 'hide' ? list.filter(t => !isWatchedFilm(t)) : [...list];
+}
+/** Should this title carry the "Seen" mark here? */
+export const showSeenMark = (t: { kind: string; played?: boolean }, scope: WatchedScope, mode = getWatchedMode(scope)): boolean => mode === 'mark' && isWatchedFilm(t);

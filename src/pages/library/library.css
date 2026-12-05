@@ -87,7 +87,6 @@
 .lib .bdg i.s svg { width: 15px; height: 15px; color: #13100c; stroke-width: 3; }
 .lib .pbar { position: absolute; z-index: 2; left: 8px; right: 8px; bottom: 8px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .28); overflow: hidden; }
 .lib .pbar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
-.lib .lc.seen .art img { filter: saturate(.75); }
 /* wall of backdrops */
 .lib .v-wall .lc .art { aspect-ratio: 16 / 9; }
 .lib .v-wall .lc .art::after { content: ''; position: absolute; inset: 35% 0 0; z-index: 1; background: linear-gradient(0deg, rgba(10, 8, 6, .9), transparent); }
@@ -106,7 +105,7 @@
 .lib .v-list .cap b { font-size: 16px; white-space: normal; }
 .lib .v-list .cap small { white-space: normal; }
 .lib .v-list .ov { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-family: var(--font-read); font-size: 14px; color: var(--muted); margin-top: 2px; max-width: 760px; }
-.lib .v-list .lc .bdg, .lib .v-list .lc .pbar { display: none; }
+.lib .v-list .lc .bdg, .lib .v-list .lc .pbar, .lib .v-list .lc .seen-tag { display: none; }
 .lib .lr { display: flex; align-items: center; gap: 10px; }
 .lib .ov, .lib .lr { display: none; }
 .lib .v-list .lr { display: flex; }
@@ -189,12 +188,11 @@
 .lib .lempty h2 { margin: 0 0 4px; font-family: var(--font-px); font-weight: 400; font-size: 21px; }
 .lib .lempty p { margin: 0 0 12px; color: var(--muted); }
 .lib .lempty .acts { display: flex; gap: 10px; flex-wrap: wrap; }
-.lib .sk { border-radius: var(--r-card); background: linear-gradient(100deg, var(--panel) 30%, var(--raise) 50%, var(--panel) 70%); background-size: 300% 100%; animation: lib-shim 1.3s linear infinite; border: var(--bw) solid var(--line); }
+.lib .sk { border-radius: var(--r-card); background-color: var(--nested); background-image: linear-gradient(var(--panel) 1px, transparent 1px), linear-gradient(90deg, var(--panel) 1px, transparent 1px); background-size: 8px 8px; background-position: -1px -1px; animation: px-pulse 1.2s steps(1, end) infinite; border: var(--bw) solid var(--line); }
 .lib .v-posters .sk { aspect-ratio: 2 / 3; }
 .lib .v-wall .sk { aspect-ratio: 16 / 9; }
 .lib .v-list .sk { height: 90px; }
 .lib .v-progress .sk, .lib .v-shelves .sk { height: 150px; }
-@keyframes lib-shim { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .lib .status { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-family: var(--font-read); color: var(--muted); }
 .lib .more { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 26px 0 8px; font-family: var(--font-read); color: var(--muted); }
 .lib .more[hidden] { display: none; }
@@ -341,3 +339,4 @@
   .lib .bot .acts .btn { flex: 1 1 auto; }
   .lib .bot .acts .iconbtn { flex: none; }
 }
+@media (prefers-reduced-motion: reduce) { .lib .sk { animation: none; } }

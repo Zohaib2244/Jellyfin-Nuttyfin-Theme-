@@ -243,3 +243,5 @@ body[data-shell="none"] main { max-width: none; padding: 0; }
 .nbtop svg { width: 30px; height: 30px; }
 @media (max-width: 760px) { main { padding-bottom: 96px; } }
 @media (max-width: 420px) { .brand .wm { display: none; } }
+.pm-note { margin: 0 0 10px; font-family: var(--font-read); font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.pm-note.sm { margin: -4px 0 8px; font-size: 12.5px; }

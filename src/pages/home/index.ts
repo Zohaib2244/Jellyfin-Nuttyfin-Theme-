@@ -4,13 +4,14 @@
  * page: each tab's tiles are built the first time it is opened and then just shown / hidden, so nothing leaks
  * between tabs and coming back is instant. Every tile loads its own data (see tile.ts).
  */
+import { onWatchedModeChange } from '../../state/prefs';
 import './home.css';
 import { html } from '../../lib/html';
 import { countOpenRequests } from '../../state/openRequests';
 import type { Page } from '../types';
 import { HomeData } from './data';
 import { TAB_LABEL, type HomeCtx, type HomeTab, type TileDef } from './tile';
-import { TABS, assertUniqueTiles, compactRows, isTab, tilesOf } from './tiles';
+import { TABS, TILES, assertUniqueTiles, compactRows, isTab, tilesOf } from './tiles';
 
 const urlOf = (tab: HomeTab): string => (tab === 'home' ? '#/' : `#/home/${tab}`);
 const reduced = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -165,6 +166,19 @@ const page: Page = {
       window.removeEventListener('hashchange', onHash);
       cleanups.splice(0).forEach(fn => { try { fn(); } catch (err) { console.error(err); } });
     });
+
+    // a watched-films setting changed (account menu): rebuild just the tiles that follow it, from the cached data
+    const offWatched = onWatchedModeChange(scope => {
+      for (const def of TILES) {
+        const sec = sections.get(def.id);
+        if (def.watched !== scope || !sec) continue;
+        const tin = document.createElement('div');
+        tin.className = 'tin';
+        sec.querySelector(':scope > .tin')?.replaceWith(tin);
+        safeMount(def, tin);
+      }
+    });
+    pc.onDispose(offWatched);
 
     buildTab(tab);
 
