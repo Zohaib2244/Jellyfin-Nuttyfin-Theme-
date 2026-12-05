@@ -330,3 +330,37 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
 .pl-subfind { width: 100%; margin-top: 10px; justify-content: flex-start; gap: 10px; }
 .pl-subfind svg.i { width: 20px; height: 20px; }
 .scrim.pl-dlg { z-index: 900; }
+
+/* ════════ Pause screen ("You're watching"): appears once the controls have stepped away while paused ════════ */
+.pl-ps { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; padding: 0 var(--pl-gut); pointer-events: none; opacity: 0; visibility: hidden;
+  background: linear-gradient(90deg, rgba(8, 6, 5, .92) 0%, rgba(8, 6, 5, .78) 32%, rgba(8, 6, 5, .35) 62%, rgba(8, 6, 5, .15) 100%), linear-gradient(0deg, rgba(8, 6, 5, .6), transparent 40%);
+  transition: opacity 220ms var(--ease), visibility 0s linear 220ms; }
+.pl[data-ui="off"] .pl-ps.on, .pl:not([data-ui]) .pl-ps.on { opacity: 1; visibility: visible; transition: opacity 900ms var(--ease-out) 200ms, visibility 0s; }
+.pl[data-ui="off"]:has(.pl-ps.on) .pl-pause, .pl[data-ui="off"]:has(.pl-ps.on) .pl-subs { opacity: 0; }
+.ps-in { width: min(620px, 52vw); display: flex; flex-direction: column; gap: 12px; transform: translateY(10px); transition: transform 900ms var(--ease-out) 200ms; }
+.pl[data-ui="off"] .pl-ps.on .ps-in { transform: none; }
+.ps-k { margin: 0; font-family: var(--font-px); font-size: 15px; letter-spacing: .22em; text-transform: uppercase; color: var(--pl-muted); }
+.ps-logo { display: block; max-width: min(440px, 100%); max-height: 150px; object-fit: contain; object-position: left center; filter: drop-shadow(0 4px 18px rgba(0, 0, 0, .6)); }
+.ps-t { margin: 0; font-size: clamp(34px, 4.2vw, 60px); line-height: 1.04; font-weight: 800; letter-spacing: -.01em; color: #fbf6ea; text-wrap: balance; }
+.ps-ep { margin: 2px 0 0; font-size: clamp(18px, 1.6vw, 24px); font-weight: 700; color: #fbf6ea; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.ps-meta { margin: 0; font-size: 15px; color: var(--pl-muted); }
+.ps-syn { margin: 2px 0 0; font-size: clamp(15px, 1.15vw, 18px); line-height: 1.55; color: #ece4d2; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; max-width: 58ch; }
+.ps-where { margin-top: 10px; padding: 14px 16px; border-radius: 14px; background: rgba(30, 26, 20, .55); border: 1px solid var(--pl-hair); max-width: 460px; }
+.ps-row { display: flex; align-items: center; gap: 12px; font-family: var(--font-mono); font-size: 13px; color: var(--pl-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ps-pct { font-family: var(--font-px); font-size: 20px; color: #fbf6ea; min-width: 3.2ch; }
+.ps-bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(232, 223, 200, .18); overflow: hidden; }
+.ps-bar i { display: block; height: 100%; background: var(--pl-accent); transform-origin: left center; transform: scaleX(0); }
+.ps-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: 14px; color: var(--pl-muted); }
+.ps-facts b { color: #fbf6ea; font-weight: 700; }
+.ps-facts span[hidden] { display: none; }
+.ps-next { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 0; font-size: 15px; color: #ece4d2; }
+.ps-next span { font-family: var(--font-px); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--pl-accent); }
+.ps-hint { margin: 10px 0 0; font-size: 13px; color: var(--pl-dim); }
+.ps-hint kbd { font-family: var(--font-mono); font-size: 12px; color: var(--pl-text); padding: 1px 7px; border: 1px solid rgba(232, 223, 200, .25); border-radius: 5px; }
+@media (max-width: 760px) {
+  .pl-ps { align-items: flex-end; padding-bottom: calc(40px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(8, 6, 5, .94), rgba(8, 6, 5, .7) 55%, rgba(8, 6, 5, .3)); }
+  .ps-in { width: 100%; gap: 8px; }
+  .ps-logo { max-height: 90px; } .ps-syn { -webkit-line-clamp: 3; }
+}
+@media (max-height: 500px) and (orientation: landscape) { .ps-syn { -webkit-line-clamp: 2; } .ps-logo { max-height: 70px; } .ps-where { padding: 10px 12px; } }
+@media (prefers-reduced-motion: reduce) { .ps-in { transform: none !important; transition: none !important; } }

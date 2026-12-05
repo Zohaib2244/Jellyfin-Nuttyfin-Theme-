@@ -28,6 +28,20 @@ export interface Menus {
   canFindSubs: boolean;
 }
 
+export interface PauseInfo {
+  title: string;
+  /** title logo (transparent image), else the title is set in type */
+  logo?: string;
+  /** "S1 · E9  The Gauntlet" */
+  episode?: string;
+  meta?: string;
+  synopsis?: string;
+  /** chapter you stopped in */
+  chapter?: string;
+  /** "E10 · Name" */
+  next?: string;
+}
+
 export interface PeekInfo {
   /** applied to the thumbnail div (trickplay tile) */
   style?: Partial<CSSStyleDeclaration>;
@@ -132,6 +146,7 @@ export class PlayerUI {
       <div class="pl-toast resume" role="status"></div>
       <div class="pl-toast note" role="status"></div>
       <section class="pl-pause" aria-hidden="true"><p class="pl-k">Paused</p><p class="pe-big"><span class="pe-lbl">Ends</span><b class="pe-t"></b><small class="pe-ap"></small></p><span class="pe-bar"><i></i></span><p class="pe-left"></p></section>
+      <section class="pl-ps" aria-hidden="true"></section>
       <button class="pl-pill pl-skip" type="button" data-act="skip" tabindex="-1"><span class="lbl">Skip intro</span>${ic('skipnext')}<i class="left" aria-hidden="true"></i></button>
       <section class="pl-up pl-card" aria-label="Up next"></section>
       <div class="pl-bar pl-ui">
@@ -488,6 +503,41 @@ export class PlayerUI {
     if (c && this.upSecs !== secs + (playing ? 0 : 1000)) { this.upSecs = secs + (playing ? 0 : 1000); c.textContent = playing ? `Starts in ${secs} s` : 'Paused'; }
   }
 
+  /* pause screen: after a few still seconds the picture dims and the title, episode, story so far and where you are
+     fill the left side (Netflix's "You're watching", plus the end time, the chapter, how long you have been away and
+     what comes next). Any movement brings the controls back and the screen steps aside. */
+  showPauseScreen(i: PauseInfo): void {
+    const ps = this.$('.pl-ps');
+    setHtml(ps, html`<div class="ps-in">
+      <p class="ps-k">You're watching</p>
+      ${i.logo ? html`<img class="ps-logo" src="${i.logo}" alt="${i.title}">` : html`<h2 class="ps-t">${i.title}</h2>`}
+      ${i.episode ? html`<p class="ps-ep">${i.episode}</p>` : ''}
+      ${i.meta ? html`<p class="ps-meta">${i.meta}</p>` : ''}
+      ${i.synopsis ? html`<p class="ps-syn">${i.synopsis}</p>` : ''}
+      <div class="ps-where">
+        <div class="ps-row"><span class="ps-pct"></span><span class="ps-bar"><i></i></span><span class="ps-left"></span></div>
+        <p class="ps-facts"><span class="ps-ends"></span>${i.chapter ? html`<span>${i.chapter}</span>` : ''}<span class="ps-away"></span></p>
+      </div>
+      ${i.next ? html`<p class="ps-next"><span>Up next</span>${i.next}</p>` : ''}
+      <p class="ps-hint">${SMALL() ? 'Tap to bring the controls back' : html`Press <kbd>Space</kbd> to carry on`}</p>
+    </div>`);
+    // a logo that fails or is too dark falls back to the plain title
+    const logo = ps.querySelector<HTMLImageElement>('.ps-logo');
+    logo?.addEventListener('error', () => logo.replaceWith(Object.assign(document.createElement('h2'), { className: 'ps-t', textContent: i.title })), { once: true });
+    ps.classList.add('on');
+  }
+  /** Live bits of the pause screen: progress, end time (it moves on while you are away) and how long it has been. */
+  paintPauseScreen(done: number, left: string, endsAt: string, away: string): void {
+    const ps = this.$('.pl-ps');
+    if (!ps.classList.contains('on')) return;
+    const q = (sel: string): HTMLElement | null => ps.querySelector<HTMLElement>(sel);
+    const pct = q('.ps-pct'); if (pct) pct.textContent = `${Math.round(clamp(done, 0, 1) * 100)}%`;
+    const bar = q('.ps-bar i'); if (bar) bar.style.transform = `scaleX(${clamp(done, 0, 1)})`;
+    const l = q('.ps-left'); if (l) l.textContent = `${left} left`;
+    const e = q('.ps-ends'); if (e) e.innerHTML = html`Ends at <b>${endsAt}</b>`.value;
+    const a = q('.ps-away'); if (a) { a.textContent = away; a.hidden = !away; }
+  }
+
   /* time widget (top right): when it ends, how much is left. Always there while paused; with the controls while playing. */
   showPause(_info: { title: string; meta: string; synopsis?: string }): void {
     this.$('.pl-pause').classList.add('on'); this.pausedCard = true;
@@ -506,7 +556,7 @@ export class PlayerUI {
     (w.querySelector('.pe-bar i') as HTMLElement).style.transform = `scaleX(${clamp(done, 0, 1)})`;
     w.classList.add('ready');
   }
-  hidePause(): void { this.$('.pl-pause').classList.remove('on'); this.pausedCard = false; }
+  hidePause(): void { this.$('.pl-pause').classList.remove('on'); this.$('.pl-ps').classList.remove('on'); this.pausedCard = false; }
   get pauseVisible(): boolean { return this.pausedCard; }
 
   /* toasts */

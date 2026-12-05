@@ -266,6 +266,7 @@ class Player {
     this.generation++;
     cancelAnimationFrame(this.raf);
     window.clearTimeout(this.pauseTimer);
+    window.clearInterval(this.pauseTick);
     for (const f of this.off.splice(0)) f();
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     if (document.pictureInPictureElement === this.video) void document.exitPictureInPicture().catch(() => undefined);
@@ -406,17 +407,33 @@ class Player {
     if (this.upLeft <= 0 && !this.video.paused) { this.upDismissed = true; this.playNext(); }
   }
 
+  private pausedAt = 0;
+  private pauseTick: number | undefined;
   private showPauseSoon(): void {
     window.clearTimeout(this.pauseTimer);
+    window.clearInterval(this.pauseTick);
+    this.pausedAt = Date.now();
     this.pauseTimer = window.setTimeout(() => {
       const it = this.item; if (!it || !this.video.paused || this.ended) return;
       const ep = it.kind === 'episode';
-      this.ui.showPause({
-        title: it.name,
-        meta: ep ? `${it.seriesName} · Season ${it.season}, Episode ${it.episode}` : [it.kind === 'movie' ? it.year : '', it.certification, it.runtimeMin ? leftText(it.runtimeMin * 60) : ''].filter(Boolean).join(' · '),
+      this.ui.showPause({ title: it.name, meta: '' });
+      const logoTag = ep ? it.seriesImageTags.logo : it.imageTags.logo;
+      const ch = it.chapters ?? [];
+      const ci = chapterAt(ch, this.position);
+      const chName = ci >= 0 ? ch[ci]?.name : undefined;
+      const n = this.next;
+      this.ui.showPauseScreen({
+        title: ep ? it.seriesName : it.name,
+        logo: logoTag ? imageUrl(ep ? it.seriesId : it.id, 'Logo', { maxWidth: 640, tag: logoTag }) : undefined,
+        episode: ep ? `S${it.season} · E${it.episode}  ${it.name}` : undefined,
+        meta: (ep ? [it.runtimeMin ? `${it.runtimeMin} min` : ''] : [it.kind === 'movie' ? it.year : '', it.certification, it.runtimeMin ? leftText(it.runtimeMin * 60).replace(' min', 'm').replace(' h ', 'h ') : '', it.kind === 'movie' ? it.genres?.slice(0, 2).join(', ') : '']).filter(Boolean).join(' · '),
         synopsis: it.overview,
+        chapter: chName && !/^chapter\s*\d+$/i.test(chName) ? chName : ci >= 0 ? `Chapter ${ci + 1} of ${ch.length}` : undefined,
+        next: n ? `E${n.episode} · ${n.name}` : undefined,
       });
       this.paintEnds();
+      // the end time moves on while the film waits, and the screen says how long you have been away
+      this.pauseTick = window.setInterval(() => { if (this.video.paused) this.paintEnds(); else window.clearInterval(this.pauseTick); }, 15_000);
     }, 500);
   }
 
@@ -424,7 +441,12 @@ class Player {
     const d = this.duration;
     if (!(d > 0)) return;
     const left = (d - this.position) / (this.video.playbackRate || 1);
-    this.ui.setEnds(clock(new Date(Date.now() + left * 1000)), leftText(left), this.position / d);
+    const ends = clock(new Date(Date.now() + left * 1000));
+    this.ui.setEnds(ends, leftText(left), this.position / d);
+    if (this.video.paused) {
+      const mins = Math.floor((Date.now() - this.pausedAt) / 60_000);
+      this.ui.paintPauseScreen(this.position / d, leftText(left), ends, mins >= 1 ? `Paused ${mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`} ago` : '');
+    }
   }
 
   private paintMenus(): void {
