@@ -55,6 +55,7 @@ export function howPanel(p: PlayState, a: Assessment, o: { owner: boolean; headi
       <label><span class="lbl">Sound</span><span class="select"><select data-pick="audio" id="pickAudio" aria-label="Sound">${(v?.audio ?? []).map(t => html`<option value="${t.index}" ${t.index === p.audio?.index ? raw('selected') : ''}>${audioShort(t)}</option>`)}${v?.audio.length ? '' : html`<option value="-1">No sound info</option>`}</select>${ic('down')}</span></label>
       <label><span class="lbl">Subtitles</span><span class="select"><select data-pick="sub" id="pickSub" aria-label="Subtitles"><option value="-1" ${p.sub < 0 ? raw('selected') : ''}>Off</option>${(v?.subtitles ?? []).map(s => html`<option value="${s.index}" ${s.index === p.sub ? raw('selected') : ''}>${s.label}</option>`)}</select>${ic('down')}</span></label>
     </div>
+    ${p.version ? html`<button class="linkbtn subfind" type="button" data-subfind>${ic('cc')}${v?.subtitles.length ? 'Missing your language? Find or upload subtitles' : 'No subtitles in this file. Find or upload some'}</button>` : ''}
     ${o.owner ? html`<details class="why"><summary>${ic('info')}Technical details</summary><div>${a.tech || 'No technical details'}</div></details>` : ''}
     ${o.hasChapters ? html`<button class="linkbtn" type="button" data-howchap>${ic('list')}Start from a chapter</button>` : ''}
     ${p.remembered ? html`<p class="saved">${ic('check')}<span>Your choices are saved for this title.</span><button class="linkbtn" type="button" data-howreset>Back to the usual</button></p>` : ''}

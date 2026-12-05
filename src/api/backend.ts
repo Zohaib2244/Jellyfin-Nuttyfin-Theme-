@@ -4,7 +4,7 @@
  */
 import type {
   Collection, Episode, GenreCount, IssueKind, ItemsQuery, LibraryView, MediaItem, MediaSegment, Paged, PlaybackInfo, PlaybackReport, PlaybackRequest, QuickConnectSession, Season,
-  SeerrQuota, SeerrRequest, SeerrResult, Title, User,
+  RemoteSubtitle, SeerrQuota, SeerrRequest, SeerrResult, SubtitleUpload, Title, User,
 } from './types';
 
 import type { CollectionProgress, LeavingSoon } from './types'; // home
@@ -103,6 +103,14 @@ export interface Backend {
   /* ── user actions (writes: only from the app's own UI code paths) ── */
   setPlayed(id: string, played: boolean): Promise<void>;
   setFavourite(id: string, favourite: boolean): Promise<void>;
+
+  /* ── subtitles (writes a file next to the video on the server; needs admin or "subtitle management" on the account) ── */
+  /** Ask the server's subtitle plugins (OpenSubtitles) for subtitles in `language` (three-letter code). */
+  searchSubtitles(itemId: string, language: string, signal?: AbortSignal): Promise<RemoteSubtitle[]>;
+  /** Download one search result onto the server. The item gains an external subtitle track. */
+  downloadSubtitle(itemId: string, subtitleId: string): Promise<void>;
+  /** Upload a subtitle file from this device. */
+  uploadSubtitle(itemId: string, file: SubtitleUpload): Promise<void>;
 
   readonly seerr: SeerrApi;
   // ── phase5-7: begin ──

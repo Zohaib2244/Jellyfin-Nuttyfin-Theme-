@@ -10,7 +10,7 @@
  */
 import { watchLogos } from '../../lib/logo';
 import { ApiError, imageUrl } from '../../api';
-import type { Episode, MediaItem, MediaVersion, Season, Title } from '../../api/types';
+import type { Episode, MediaItem, MediaVersion, Season, SubtitleTrack, Title } from '../../api/types';
 import { html, raw, setHtml } from '../../lib/html';
 import { store } from '../../lib/storage';
 import { nutbot } from '../../ui/nutbot';
@@ -21,6 +21,7 @@ import { ic } from '../common/icons';
 import { ticksToSeconds, watchPath, type WatchChoice } from '../common/watch';
 import './details.css';
 import { openRemove, openReport, openTrailer } from './dialogs';
+import { openSubFind } from '../common/subfind';
 import { assess, bestVersion, browserCanPlay, defaultAudio, defaultSubtitle, type Assessment } from './playability';
 import { groupSeasons, pickTarget, validPrefs, type PlayPrefs } from './target';
 import { pickTrailer } from './trailer';
@@ -389,6 +390,33 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
     say(`${audioShort(curAudio())}, ${subLabel(curVersion(), subIdx)}.`);
   }
 
+  /** Find or upload subtitles for the file Play opens; afterwards the new track is picked and remembered. */
+  function subFind(opener: HTMLElement): void {
+    const it = playItem;
+    if (!it) return;
+    const before = new Set((curVersion()?.subtitles ?? []).map(s => s.index));
+    const label = it.kind === 'episode' ? `${main.name} · S${it.season} E${it.episode} · ${it.name}` : main.name;
+    openSubFind({
+      backend, itemId: it.id, title: label, returnFocus: opener,
+      async onAdded(language) {
+        // the server re-reads the file's tracks in the background: ask again for a few seconds until the new one shows
+        let added: SubtitleTrack[] = [];
+        for (let tries = 0; tries < 8; tries++) {
+          const fresh = (await backend.item(it.id).catch(() => null)) as Title | Episode | null;
+          if (playItem?.id !== it.id) return;
+          if (fresh) playItem = fresh;
+          added = curVersion()?.subtitles.filter(s => !before.has(s.index)) ?? [];
+          if (added.length) break;
+          await new Promise(r => setTimeout(r, 1500));
+        }
+        const pick = added.find(s => s.language === language) ?? added[0];
+        if (pick) { subIdx = pick.index; touched.sub = true; savePrefs(); }
+        paintPlay();
+        say(pick ? `Subtitles: ${pick.label}.` : 'Subtitles added.');
+      },
+    });
+  }
+
   function reportDialog(): void {
     const v = curVersion();
     const what = isSeries && target ? `${main.name}, season ${target.season} episode ${target.episode}` : main.name;
@@ -429,6 +457,8 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
       openRemove({ backend, item: main, isSeries, onRemoved: () => router.navigate(isSeries ? '/shows' : '/movies', { replace: true }) });
       return;
     }
+    const sf = has('[data-subfind]');
+    if (sf) { subFind(sf); return; }
     if (has('[data-howchap]')) { const ch = root.querySelector<HTMLElement>('#chapters'); ch?.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); root.querySelector<HTMLElement>('#chaps a')?.focus({ preventScroll: true }); return; }
     if (has('[data-howreset]')) {
       const all = store.get<Record<string, PlayPrefs>>('playprefs', {});

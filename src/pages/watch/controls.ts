@@ -24,6 +24,8 @@ export interface Menus {
   versionNow: string;
   subSize: number;
   subBox: boolean;
+  /** show "Find or upload subtitles" (not in demo mode) */
+  canFindSubs: boolean;
 }
 
 export interface PeekInfo {
@@ -48,6 +50,8 @@ export interface UIHost {
   back(): void;
   choose(kind: 'audio' | 'sub' | 'speed' | 'quality' | 'version', value: string): void;
   subStyle(size: number, box: boolean): void;
+  /** open "Add subtitles" (search online or upload a file) */
+  findSubs(): void;
   retry(): void;
   startOver(): void;
   again(): void;
@@ -127,7 +131,7 @@ export class PlayerUI {
       <div class="pl-toast hint" role="status"></div>
       <div class="pl-toast resume" role="status"></div>
       <div class="pl-toast note" role="status"></div>
-      <section class="pl-pause" aria-hidden="true"></section>
+      <section class="pl-pause" aria-hidden="true"><p class="pl-k">Paused</p><p class="pe-big"><span class="pe-lbl">Ends</span><b class="pe-t"></b><small class="pe-ap"></small></p><span class="pe-bar"><i></i></span><p class="pe-left"></p></section>
       <button class="pl-pill pl-skip" type="button" data-act="skip" tabindex="-1"><span class="lbl">Skip intro</span>${ic('skipnext')}<i class="left" aria-hidden="true"></i></button>
       <section class="pl-up pl-card" aria-label="Up next"></section>
       <div class="pl-bar pl-ui">
@@ -185,7 +189,7 @@ export class PlayerUI {
     const act: Record<string, () => void> = {
       toggle: () => this.host.toggle(), rw: () => this.host.seekBy(-10), ff: () => this.host.seekBy(10), mute: () => this.host.mute(),
       next: () => this.host.next(), skip: () => this.host.skip(), pip: () => this.host.pip(), fs: () => this.host.fullscreen(), back: () => this.host.back(),
-      sheet: () => (this.sheetOpen ? this.closeSheet() : this.openSheet()), closesheet: () => this.closeSheet(),
+      sheet: () => (this.sheetOpen ? this.closeSheet() : this.openSheet()), closesheet: () => this.closeSheet(), findsubs: () => this.host.findSubs(),
       playnext: () => this.host.next(), credits: () => this.host.watchCredits(), retry: () => this.host.retry(), startover: () => this.host.startOver(), again: () => this.host.again(),
     };
     root.addEventListener('click', e => {
@@ -484,14 +488,24 @@ export class PlayerUI {
     if (c && this.upSecs !== secs + (playing ? 0 : 1000)) { this.upSecs = secs + (playing ? 0 : 1000); c.textContent = playing ? `Starts in ${secs} s` : 'Paused'; }
   }
 
-  /* pause card */
-  showPause(info: { title: string; meta: string; synopsis?: string }): void {
-    const pc = this.$('.pl-pause');
-    // The title is already in the top bar, and nobody reads the synopsis mid-film: just say it is paused and when it would end.
-    setHtml(pc, html`<p class="pl-k">Paused</p><p class="ends"></p>`);
-    pc.classList.add('on'); this.pausedCard = true;
+  /* time widget (top right): when it ends, how much is left. Always there while paused; with the controls while playing. */
+  showPause(_info: { title: string; meta: string; synopsis?: string }): void {
+    this.$('.pl-pause').classList.add('on'); this.pausedCard = true;
   }
-  setEnds(text: ReturnType<typeof html>): void { if (this.pausedCard) setHtml(this.$('.pl-pause .ends'), text); }
+  private endsKey = '';
+  /** `endsAt` like "10:42 pm", `left` like "1 h 12 min", `done` 0..1 of the film watched. */
+  setEnds(endsAt: string, left: string, done: number): void {
+    const key = `${endsAt}|${left}|${Math.round(done * 200)}`;
+    if (key === this.endsKey) return;
+    this.endsKey = key;
+    const w = this.$('.pl-pause');
+    const m = /^(.*?)\s*([ap]m)$/i.exec(endsAt);
+    (w.querySelector('.pe-t') as HTMLElement).textContent = m ? m[1] ?? endsAt : endsAt;
+    (w.querySelector('.pe-ap') as HTMLElement).textContent = m ? m[2] ?? '' : '';
+    (w.querySelector('.pe-left') as HTMLElement).textContent = `${left} left`;
+    (w.querySelector('.pe-bar i') as HTMLElement).style.transform = `scaleX(${clamp(done, 0, 1)})`;
+    w.classList.add('ready');
+  }
   hidePause(): void { this.$('.pl-pause').classList.remove('on'); this.pausedCard = false; }
   get pauseVisible(): boolean { return this.pausedCard; }
 
@@ -568,7 +582,8 @@ export class PlayerUI {
     const keepOpen = this.root.querySelector('.pl-disc[open]') !== null;
     setHtml(this.$('#pl-pn-av'), html`<div class="pl-cols">
         <fieldset><legend>Language you hear</legend>${m.audio.length ? m.audio.map(o => opt('audio', o, m.audioNow)) : html`<p class="pl-note">This file has one soundtrack.</p>`}</fieldset>
-        <fieldset><legend>Subtitles</legend>${m.subs.map(o => opt('sub', o, m.subsNow))}</fieldset>
+        <fieldset><legend>Subtitles</legend>${m.subs.map(o => opt('sub', o, m.subsNow))}
+          ${m.canFindSubs ? html`<button class="pl-btn pl-subfind" type="button" data-act="findsubs">${ic('cc')}Find or upload subtitles</button>` : ''}</fieldset>
       </div>
       <details class="pl-disc" ${keepOpen ? raw('open') : ''}><summary>How subtitles look ${ic('down')}</summary>
         <div class="inner">

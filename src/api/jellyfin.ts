@@ -13,7 +13,7 @@ import { interpretPlayback, normaliseSegments, type PlaybackInfoResult } from '.
 import { normaliseCollection, normaliseItem, rankSearch, normaliseSeason, normaliseVersion, withinDays, type BaseItemDto } from './normalise';
 import { HelperClient } from './helper'; // phase5-7
 import { SeerrClient } from './seerr';
-import type { CollectionProgress, LeavingSoon } from './types'; // home
+import type { CollectionProgress, LeavingSoon, RemoteSubtitle, SubtitleUpload } from './types'; // home, subtitles
 import type {
   Collection, Episode, GenreCount, ItemsQuery, LibraryView, MediaItem, MediaSegment, Paged, PlaybackInfo, PlaybackReport, PlaybackRequest, QuickConnectSession, Season,
   SortKey, Title, User,
@@ -482,6 +482,40 @@ export class JellyfinBackend implements Backend {
   async setFavourite(id: string, favourite: boolean): Promise<void> {
     await this.http(`/UserFavoriteItems/${encodeURIComponent(id)}`, { method: favourite ? 'POST' : 'DELETE', query: { userId: this.uid } });
   }
+
+  /* ── subtitles ── */
+  async searchSubtitles(itemId: string, language: string, signal?: AbortSignal): Promise<RemoteSubtitle[]> {
+    const list = await this.http<RemoteSubtitleDto[]>(`/Items/${encodeURIComponent(itemId)}/RemoteSearch/Subtitles/${encodeURIComponent(language)}`, { signal, timeoutMs: 45_000 });
+    return (list ?? []).map(normaliseRemoteSubtitle);
+  }
+  async downloadSubtitle(itemId: string, subtitleId: string): Promise<void> {
+    await this.http(`/Items/${encodeURIComponent(itemId)}/RemoteSearch/Subtitles/${encodeURIComponent(subtitleId)}`, { method: 'POST', timeoutMs: 60_000 });
+  }
+  async uploadSubtitle(itemId: string, f: SubtitleUpload): Promise<void> {
+    await this.http(`/Videos/${encodeURIComponent(itemId)}/Subtitles`, {
+      method: 'POST', timeoutMs: 60_000,
+      body: { Language: f.language, Format: f.format, IsForced: f.forced, IsHearingImpaired: f.hearingImpaired, Data: utf8Base64(f.text) },
+    });
+  }
+}
+
+interface RemoteSubtitleDto {
+  Id: string; ProviderName?: string; Name?: string; ThreeLetterISOLanguageName?: string; Format?: string; DownloadCount?: number;
+  CommunityRating?: number; IsHashMatch?: boolean; HearingImpaired?: boolean; Forced?: boolean; MachineTranslated?: boolean; AiTranslated?: boolean; FrameRate?: number;
+}
+export function normaliseRemoteSubtitle(d: RemoteSubtitleDto): RemoteSubtitle {
+  return {
+    id: d.Id, provider: d.ProviderName ?? '', name: d.Name ?? '', language: d.ThreeLetterISOLanguageName ?? '', format: d.Format, downloads: d.DownloadCount,
+    rating: d.CommunityRating, hashMatch: !!d.IsHashMatch, hearingImpaired: !!d.HearingImpaired, forced: !!d.Forced,
+    machineTranslated: !!(d.MachineTranslated || d.AiTranslated), frameRate: d.FrameRate,
+  };
+}
+/** Base64 of the text as UTF-8 (btoa alone breaks on accents). */
+export function utf8Base64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
 }
 
 /** Movies/series only (a Latest or Similar call can include other types). */

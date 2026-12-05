@@ -1,0 +1,40 @@
+/* "Add subtitles" dialog (subfind.ts). Plain controls on the dialog's panel; no glows or lifts. */
+.sf .lead { margin-bottom: 4px; }
+.sfseg { display: inline-flex; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 12px; border: var(--bw) solid var(--line); background: var(--nested); max-width: 100%; }
+.sfseg button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: 700 14.5px var(--font-read); cursor: pointer; white-space: nowrap; }
+.sfseg button svg.i { width: 18px; height: 18px; }
+.sfseg button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.sf section { margin-top: 16px; }
+.sfrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sfsel { position: relative; display: block; flex: 1 1 200px; }
+.sfsel select { appearance: none; width: 100%; min-height: 46px; padding: 0 40px 0 14px; border-radius: var(--r-ctl); border: var(--bw) solid var(--line); background: var(--nested); color: var(--text); font: 15.5px var(--font-read); cursor: pointer; }
+.sfsel select:hover { border-color: var(--accent); }
+.sfsel > svg.i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
+.sfrow .btn { min-height: 46px; }
+.sfres { margin-top: 14px; }
+.sfnote, .sfcount { margin: 0; font: 14.5px var(--font-read); color: var(--muted); }
+.sfcount { font-size: 13px; margin-bottom: 8px; }
+.sfmsg { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--bad, #e5484d) 50%, var(--line)); background: color-mix(in srgb, var(--bad, #e5484d) 10%, transparent); font: 14px var(--font-read); color: var(--text); }
+.sfwait { display: flex; align-items: center; gap: 12px; min-height: 60px; font: 14.5px var(--font-read); color: var(--muted); }
+.sfl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: min(52vh, 460px); overflow: auto; overscroll-behavior: contain; }
+.sfr { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 10px 12px; border-radius: 10px; border: var(--bw) solid var(--line); background: var(--nested); }
+.sfr .sfmsg { grid-column: 1 / -1; margin: 0; }
+.sfrt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sfrt b { font: 700 14.5px var(--font-read); overflow-wrap: anywhere; }
+.sfrt small { font: 12.5px var(--font-mono); color: var(--muted); }
+.sftags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.sft { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); font: 600 12px var(--font-read); color: var(--muted); }
+.sft svg.i { width: 12px; height: 12px; stroke-width: 3; }
+.sft.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+.sft.warn { color: var(--num, var(--muted)); }
+.sfdrop { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 12px; border: 2px dashed var(--line); background: var(--nested); cursor: pointer; margin-bottom: 12px; }
+.sfdrop:hover, .sfdrop:focus-within { border-color: var(--accent); }
+.sfdrop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.sfdrop b { display: block; font: 700 15px var(--font-read); overflow-wrap: anywhere; }
+.sfdrop small { font: 13px var(--font-read); color: var(--muted); }
+.sfdi { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.sfchk { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 14.5px var(--font-read); cursor: pointer; }
+.sfchk input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.sfok { display: inline-grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.sfok svg.i { width: 30px; height: 30px; stroke-width: 3; }
+@media (max-width: 760px) { .sfseg { display: flex; } .sfseg button { flex: 1; justify-content: center; padding: 0 10px; } }

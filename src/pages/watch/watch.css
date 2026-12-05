@@ -172,13 +172,21 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
 .pl-ring .fgc { stroke: var(--pl-accent); stroke-dasharray: 1; stroke-dashoffset: 0; stroke-linecap: round; }
 .pl-ring svg.i { width: 12px; height: 12px; }
 
-.pl-pause { position: absolute; left: var(--pl-gut); bottom: 172px; max-width: 480px; opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity 500ms var(--ease), transform 500ms var(--ease), visibility 0s linear 500ms; pointer-events: none; }
-.pl-pause.on { opacity: 1; visibility: visible; transform: none; transition: opacity 900ms var(--ease-out) 450ms, transform 900ms var(--ease-out) 450ms, visibility 0s; }
-.pl-pause h2 { margin: 10px 0 4px; font-size: clamp(26px, 3vw, 38px); line-height: 1.1; font-weight: 700; letter-spacing: -.005em; text-shadow: 0 2px 20px rgba(0, 0, 0, .4); }
-.pl-pause .meta { margin: 0 0 14px; color: var(--pl-muted); font-size: 14.5px; }
-.pl-pause .syn { margin: 0 0 16px; font-size: 16px; line-height: 1.55; color: #ece4d2; max-width: 44ch; }
-.pl-pause .ends { margin: 0; font-family: var(--font-mono); font-size: 13px; color: var(--pl-muted); font-variant-numeric: tabular-nums; }
-.pl-pause .ends b { color: var(--pl-text); font-weight: 600; }
+.pl-top { padding-right: calc(var(--pl-gut) + 190px); }
+/* Time widget, top right: "Ends 10:42 pm", a thin bar of how far in you are, and the time left. Shown while paused,
+   and with the controls while playing. Fades only (opacity), no movement. */
+.pl-pause { position: absolute; top: calc(18px + env(safe-area-inset-top)); right: var(--pl-gut); min-width: 168px; padding: 10px 14px 12px; border-radius: 14px; background: rgba(16, 13, 10, .58); border: 1px solid var(--pl-hair); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--pl-text); text-align: right; opacity: 0; visibility: hidden; transition: opacity 500ms var(--ease), visibility 0s linear 500ms; pointer-events: none; }
+.pl-pause.ready.on, .pl[data-ui="on"] .pl-pause.ready { opacity: 1; visibility: visible; transition: opacity 380ms var(--ease-out), visibility 0s; }
+.pl.pl-failed .pl-pause, .pl:has(.pl-end.on) .pl-pause { display: none; }
+.pl-pause .pl-k { display: none; margin: 0 0 2px; }
+.pl-pause.on .pl-k { display: block; }
+.pl-pause .pe-big { margin: 0; display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+.pl-pause .pe-lbl { font-size: 13px; color: var(--pl-muted); }
+.pl-pause .pe-t { font-family: var(--font-px); font-weight: 400; font-size: 30px; letter-spacing: .02em; color: #fbf6ea; }
+.pl-pause .pe-ap { font-family: var(--font-px); font-size: 14px; color: var(--pl-muted); text-transform: uppercase; }
+.pl-pause .pe-bar { display: block; height: 3px; margin: 9px 0 6px; border-radius: 2px; background: rgba(232, 223, 200, .18); overflow: hidden; }
+.pl-pause .pe-bar i { display: block; height: 100%; background: var(--pl-accent); transform-origin: left center; transform: scaleX(0); transition: transform 400ms var(--ease-out); }
+.pl-pause .pe-left { margin: 0; font-family: var(--font-mono); font-size: 12.5px; color: var(--pl-muted); font-variant-numeric: tabular-nums; }
 
 .pl-end, .pl-error { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; opacity: 0; visibility: hidden; transition: opacity 700ms var(--ease), visibility 0s linear 700ms; background: rgba(8, 6, 5, .55); }
 .pl-error { background: rgba(8, 6, 5, .94); }
@@ -262,8 +270,11 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   .pl[data-ui="on"] .pl-subs { transform: translateY(-70px); }
   .pl-up { left: var(--pl-gut); right: var(--pl-gut); width: auto; bottom: 118px; }
   .pl-skip { bottom: 118px; }
-  .pl-pause { left: var(--pl-gut); right: var(--pl-gut); bottom: 150px; }
-  .pl-pause .syn { font-size: 15px; }
+  .pl-top { padding-right: calc(var(--pl-gut) + 120px); }
+  .pl-pause { min-width: 0; padding: 7px 11px 9px; border-radius: 12px; }
+  .pl-pause .pe-t { font-size: 22px; }
+  .pl-pause .pe-bar { margin: 6px 0 4px; }
+  .pl-pause .pe-left { font-size: 11.5px; }
   .pl-toast.resume { bottom: calc(126px + env(safe-area-inset-bottom)); }
   .pl-toast.hint { display: none; }
   /* sheets become bottom sheets */
@@ -282,8 +293,6 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   .pl-subs span { font-size: calc(15px * var(--pl-subsz, 1)); }
   .pl-center { gap: 34px; top: calc(24% + 28.125vw); }
   .pl-center .pl-ibtn { width: 54px; height: 54px; } .pl-center .pl-ibtn.play { width: 68px; height: 68px; }
-  .pl-pause { bottom: auto; top: calc(24% + 56.25vw + 26px); }
-  .pl-pause h2 { font-size: 26px; }
   .pl-flash { top: 72px; }
   .pl-top { align-items: flex-start; }
 }
@@ -292,9 +301,7 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   .pl-top { padding-top: calc(10px + env(safe-area-inset-top)); padding-left: max(var(--pl-gut), env(safe-area-inset-left)); }
   .pl-bar { padding-left: max(var(--pl-gut), env(safe-area-inset-left)); padding-right: max(var(--pl-gut), env(safe-area-inset-right)); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
   .pl-ctlrow { margin-top: 0; }
-  .pl-pause { bottom: auto; top: 70px; max-width: min(440px, 60%); right: auto; }
-  .pl-pause .syn { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 10px; }
-  .pl-pause h2 { font-size: 24px; margin-top: 6px; }
+  .pl-pause { top: calc(10px + env(safe-area-inset-top)); right: max(var(--pl-gut), env(safe-area-inset-right)); }
   .pl-up { left: auto; width: 320px; bottom: 96px; padding: 12px; }
   .pl-up .th { width: 96px; }
   .pl-up h3 { font-size: 16px; }
@@ -318,3 +325,8 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   .pl[data-ui="on"] .pl-subs { transition: none; }
 }
 @keyframes pl-flashrm { 0% { opacity: 0; transform: translateX(-50%); } 15% { opacity: 1; transform: translateX(-50%); } 75% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%); } }
+
+/* "Find or upload subtitles" under the subtitle list, and its dialog above the player */
+.pl-subfind { width: 100%; margin-top: 10px; justify-content: flex-start; gap: 10px; }
+.pl-subfind svg.i { width: 20px; height: 20px; }
+.scrim.pl-dlg { z-index: 900; }

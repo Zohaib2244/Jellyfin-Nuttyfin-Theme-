@@ -98,6 +98,8 @@
 .dt .wp { display: grid; gap: 14px; }
 .dt .wp .wphead { display: flex; align-items: center; gap: 8px; }
 .dt .wp .wphead h2 { flex: 1; }
+.dt .wp .subfind { justify-self: start; display: inline-flex; align-items: center; gap: 8px; text-align: left; }
+.dt .wp .subfind svg.i { width: 18px; height: 18px; flex: none; }
 .dt .wp .saved { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; padding-top: 12px; border-top: 1px dashed var(--line); font-family: var(--font-read); font-size: 13.5px; color: var(--muted); }
 .dt .wp .saved svg { color: var(--num-ink); width: 16px; height: 16px; }
 .dt .wp .saved span { flex: 1 1 180px; }

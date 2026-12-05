@@ -12,6 +12,7 @@ import type { Episode, MediaItem, MediaSegment, PlaybackInfo, PlaybackReport, Tr
 import { clock } from '../../lib/format';
 import { html } from '../../lib/html';
 import { store } from '../../lib/storage';
+import { openSubFind } from '../common/subfind';
 import type { Page, PageContext } from '../types';
 import './watch.css';
 import { PlayerUI, type Menus, type PeekInfo } from './controls';
@@ -78,7 +79,7 @@ class Player {
       toggle: () => this.toggle(), seekBy: (d, how) => this.seekBy(d, how), seekTo: t => this.seekTo(t), mute: () => this.toggleMute(),
       setVolume: v => this.setVolume(v), skip: () => this.skip(), next: () => this.playNext(), watchCredits: () => this.watchCredits(),
       pip: () => void this.togglePip(), fullscreen: () => void this.toggleFullscreen(), back: () => this.goBack(),
-      choose: (k, v) => void this.choose(k, v), subStyle: (s, b) => this.setSubStyle(s, b), retry: () => void this.retry(),
+      choose: (k, v) => void this.choose(k, v), subStyle: (s, b) => this.setSubStyle(s, b), retry: () => void this.retry(), findSubs: () => void this.findSubs(),
       startOver: () => { this.seekTo(0); this.ui.hideResume(); this.ui.announce('Starting from the beginning'); },
       again: () => { this.ui.showEnd(null); this.ended = false; this.upDismissed = false; this.seekTo(0); void this.video.play().catch(() => undefined); },
       peek: t => this.peekFor(t), duration: () => this.duration,
@@ -313,7 +314,7 @@ class Player {
 
   private bindGlobal(): void {
     const onKey = (e: KeyboardEvent): void => {
-      if ((e.target as HTMLElement | null)?.closest?.('input[type="text"], textarea')) return;
+      if ((e.target as HTMLElement | null)?.closest?.('input[type="text"], textarea, select, .scrim')) return;
       const facts = this.ui.focusFacts();
       const a = keyAction({ key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, sheetOpen: this.ui.isSheetOpen, ...facts });
       if (!a) { if (e.key === 'Tab') this.ui.wake(); return; }
@@ -379,7 +380,7 @@ class Player {
     const hide = !seg || this.ended || (seg.type === 'Outro' && this.upNextActive());
     this.ui.setSkip(hide || !seg ? null : skipLabel(seg.type), seg ? segmentLeft(seg, t) : 1);
     this.paintUpNext();
-    if (this.ui.pauseVisible) this.paintEnds();
+    if (this.ui.pauseVisible || this.ui.controlsVisible) this.paintEnds();
   }
 
   private paintMeta(item: MediaItem): void {
@@ -420,8 +421,10 @@ class Player {
   }
 
   private paintEnds(): void {
-    const left = (this.duration - this.position) / (this.video.playbackRate || 1);
-    this.ui.setEnds(html`<b>${leftText(left)}</b> left · Ends at <b>${clock(new Date(Date.now() + left * 1000))}</b>`);
+    const d = this.duration;
+    if (!(d > 0)) return;
+    const left = (d - this.position) / (this.video.playbackRate || 1);
+    this.ui.setEnds(clock(new Date(Date.now() + left * 1000)), leftText(left), this.position / d);
   }
 
   private paintMenus(): void {
@@ -433,6 +436,7 @@ class Player {
       audioNow: String(this.choice.audio ?? ''),
       subs: [{ value: '-1', label: 'Off' }, ...subtitleChoices(v).map(s => ({ value: String(s.index), label: friendlyLabel(s.label), hint: subtitleHint(s) }))],
       subsNow: String(this.choice.sub),
+      canFindSubs: true,
       speeds: SPEEDS.map(s => ({ value: String(s), label: s === 1 ? 'Normal' : `${s}×` })),
       speedNow: String(this.video.playbackRate),
       quality: (Object.keys(QUALITY_LABEL) as Quality[]).map(q => ({ value: q, label: QUALITY_LABEL[q].label, hint: QUALITY_LABEL[q].hint })),
@@ -547,6 +551,41 @@ class Player {
       this.choice.sub = nv ? initialSubtitle(nv, this.choice.sub) : -1;
       await this.reload(at);
     }
+  }
+
+  /** "Add subtitles": pause, leave full screen (the dialog lives outside the player), and switch the new track on afterwards. */
+  private async findSubs(): Promise<void> {
+    const it = this.item;
+    if (!it) return;
+    this.ui.closeSheet();
+    if (!this.video.paused) this.toggle();
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+    const v0 = this.info?.version ?? it.versions?.[0];
+    const before = new Set((v0?.subtitles ?? []).map(s => s.index));
+    const title = it.kind === 'episode' ? `${it.seriesName} · S${it.season} E${it.episode} · ${it.name}` : it.name;
+    openSubFind({
+      backend: this.backend, itemId: it.id, title, scrimClass: 'pl-dlg',
+      returnFocus: () => this.ui.root.querySelector<HTMLElement>('.morebtn'),
+      onAdded: async language => {
+        // the server re-reads the file's tracks in the background: ask again for a few seconds until the new one shows
+        for (let tries = 0; tries < 8 && !this.disposed && this.item?.id === it.id; tries++) {
+          const fresh = await this.backend.item(it.id).catch(() => null);
+          const vid = this.info?.version?.id ?? this.choice.version;
+          const v = fresh?.versions?.find(x => x.id === vid) ?? fresh?.versions?.[0];
+          const added = v?.subtitles.filter(s => !before.has(s.index)) ?? [];
+          const pick = added.find(s => s.language === language) ?? added[0];
+          if (fresh && pick) {
+            this.item = fresh;
+            this.choice.sub = pick.index; this.lastSubOn = pick.index;
+            this.rememberChoice();
+            await this.reload(this.position);
+            this.ui.flash('cc', `Subtitles: ${friendlyLabel(pick.label)}`);
+            return;
+          }
+          await new Promise(r => setTimeout(r, 1500));
+        }
+      },
+    });
   }
 
   /** A new session at the same place (sound, quality, version or picture subtitles changed). */

@@ -185,6 +185,37 @@ export interface SubtitleTrack {
   isExternal: boolean;
 }
 
+/** A subtitle the server's subtitle plugins (OpenSubtitles) can fetch for an item. */
+export interface RemoteSubtitle {
+  /** provider id, passed back to download it */
+  id: string;
+  provider: string;
+  /** release name: the best hint that it matches this file */
+  name: string;
+  language: string;
+  format?: string;
+  downloads?: number;
+  rating?: number;
+  /** made for exactly this file (same hash) */
+  hashMatch: boolean;
+  hearingImpaired: boolean;
+  forced: boolean;
+  machineTranslated: boolean;
+  frameRate?: number;
+}
+
+/** A subtitle file the person picked on their device. */
+export interface SubtitleUpload {
+  /** three-letter code, e.g. "eng" */
+  language: string;
+  /** file extension without the dot: srt, vtt, ass, ssa, sub */
+  format: string;
+  forced: boolean;
+  hearingImpaired: boolean;
+  /** the file's text */
+  text: string;
+}
+
 /** One playable file of a title. */
 export interface MediaVersion {
   id: string;

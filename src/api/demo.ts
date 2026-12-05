@@ -12,7 +12,7 @@ import type { Backend, QuickConnectApi, SeerrApi } from './backend';
 import type { CollectionProgress, LeavingSoon } from './types'; // home
 import type {
   AudioTrack, Chapter, Collection, Episode, GenreCount, IssueKind, ImageTags, ItemsQuery, LibraryView, MediaItem, MediaSegment, MediaVersion, Paged, Person, PlaybackInfo,
-  Progress, QuickConnectSession, Season, SeerrQuota, SeerrRequest, SeerrResult, SubtitleTrack, Title, User,
+  Progress, QuickConnectSession, RemoteSubtitle, Season, SeerrQuota, SeerrRequest, SeerrResult, SubtitleTrack, SubtitleUpload, Title, User,
 } from './types';
 
 interface CatItem {
@@ -47,11 +47,21 @@ const SUBS: SubtitleTrack[] = [
   mkSub(7, 'eng', 'English - SDH', { isExternal: true }),
 ];
 
+/** Subtitles "downloaded" or uploaded in this demo session, per title. */
+const addedSubs = new Map<string, SubtitleTrack[]>();
+const LANG_NAME: Record<string, string> = { eng: 'English', spa: 'Spanish', fre: 'French', ger: 'German', ita: 'Italian', por: 'Portuguese', ara: 'Arabic', urd: 'Urdu', hin: 'Hindi', jpn: 'Japanese' };
+function addDemoSub(itemId: string, language: string, o: Partial<SubtitleTrack> = {}): void {
+  const list = addedSubs.get(itemId) ?? [];
+  const index = 20 + list.length;
+  list.push(mkSub(index, language, `${LANG_NAME[language] ?? language} - SRT - External`, { isExternal: true, ...o }));
+  addedSubs.set(itemId, list);
+}
+
 /** Versions vary by title so the badges and the version picker can all be seen: 4K HEVC, HD H.264, HD HEVC, 720p. */
 function versionsOf(c: CatItem, episode = false): MediaVersion[] {
   const h = hash(c.id);
   const mk = (id: string, name: string, w: number, hgt: number, codec: string, container: string, br: number, size: number, audio: AudioTrack[]): MediaVersion =>
-    ({ id, name, container, width: w, height: hgt, is4k: w >= 3000, videoCodec: codec, bitrate: br, sizeBytes: size, audio, subtitles: SUBS });
+    ({ id, name, container, width: w, height: hgt, is4k: w >= 3000, videoCodec: codec, bitrate: br, sizeBytes: size, audio, subtitles: [...SUBS, ...(addedSubs.get(c.id) ?? [])] });
   if (episode) return [mk('v1', '1080p', 1920, 1080, h % 3 === 0 ? 'hevc' : 'h264', 'mkv', 6_000_000, 2.1e9, AUDIO_AAC)];
   if (c.is4k) return [mk('v-4k', '4K HDR', 3840, 2160, 'hevc', 'mkv', 25_000_000, 18e9, AUDIO), mk('v-hd', '1080p', 1920, 1080, 'h264', 'mp4', 8_000_000, 6e9, AUDIO_AAC)];
   if (h % 4 === 0) return [mk('v-hd', '1080p', 1920, 1080, 'h264', 'mp4', 8_000_000, 6e9, AUDIO_AAC), mk('v-sd', '720p', 1280, 720, 'h264', 'mp4', 3_500_000, 2.4e9, AUDIO_AAC)];
@@ -510,4 +520,20 @@ export class DemoBackend implements Backend {
     // ── library/details: end ──
   }
   async setFavourite(id: string, favourite: boolean): Promise<void> { if (favourite) favourites.add(id); else favourites.delete(id); }
+
+  async searchSubtitles(itemId: string, language: string): Promise<RemoteSubtitle[]> {
+    await new Promise(r => setTimeout(r, 700));
+    const name = ITEMS.find(i => i.id === itemId)?.name.replace(/\W+/g, '.') ?? 'Title';
+    const mk = (n: number, o: Partial<RemoteSubtitle>): RemoteSubtitle => ({ id: `${itemId}-${language}-${n}`, provider: 'Open Subtitles', name: `${name}.1080p.BluRay.x264`, language, format: 'srt', downloads: 4000 - n * 900, rating: 9 - n * 0.4, hashMatch: false, hearingImpaired: false, forced: false, machineTranslated: false, frameRate: 23.976, ...o });
+    return [mk(0, { hashMatch: true }), mk(1, { hearingImpaired: true, name: `${name}.WEB-DL.SDH` }), mk(2, { name: `${name}.DVDRip.XviD`, frameRate: 25 }), mk(3, { machineTranslated: true, name: `${name}.720p.WEB` })];
+  }
+  async downloadSubtitle(itemId: string, subtitleId: string): Promise<void> {
+    await new Promise(r => setTimeout(r, 900));
+    const lang = subtitleId.split('-').at(-2) ?? 'eng';
+    addDemoSub(itemId, lang);
+  }
+  async uploadSubtitle(itemId: string, f: SubtitleUpload): Promise<void> {
+    await new Promise(r => setTimeout(r, 600));
+    addDemoSub(itemId, f.language, { isForced: f.forced });
+  }
 }
