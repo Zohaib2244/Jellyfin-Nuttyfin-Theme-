@@ -20,6 +20,7 @@ import { startHls, type HlsHandle } from './hls';
 import { keyAction, percentOf, SPEEDS, stepSpeed } from './keys';
 import { conversionNote, itemLoadFailure, jellyfinWebUrl, mediaErrorText, openSession, playMethodOf, startingTracks, startSeconds, type SessionChoice } from './playback';
 import type { Quality } from './profile';
+import { seekOsd, speedOsd, volumeOsd } from './osd';
 import { Reporter } from './report';
 import { creditsStart, segmentAt, segmentLeft, skipLabel, skipTarget } from './segments';
 import { DEFAULT_SUBSTYLE, friendlyLabel, initialSubtitle, subtitleChoices, subtitleHint, subtitleSwitch, TrackManager, type SubStyle } from './subs';
@@ -278,13 +279,15 @@ class Player {
   /* ───────── video events ───────── */
   private bindVideo(): void {
     this.on('playing', () => {
-      this.ui.setBusy(false); this.ui.setPlaying(true, !this.reachedPlaying);
+      // silent: 'playing' also fires after every seek or buffering stall, and a "Playing" card would cover the seek card.
+      // A real resume is confirmed by the 'play' handler below.
+      this.ui.setBusy(false); this.ui.setPlaying(true, true);
       if (!this.reachedPlaying) { this.reachedPlaying = true; this.reporter?.start(); this.ui.showHintOnce(this.startAt > 30 ? 6800 : 1400); }
       else this.reporter?.event('play');
       this.upStamp = performance.now();
       this.startLoop();
     });
-    this.on('play', () => { if (this.reachedPlaying && this.ui.showsPaused) this.ui.setPlaying(true, true); });
+    this.on('play', () => { if (this.reachedPlaying && this.ui.showsPaused && !this.ended) this.ui.setPlaying(true); });
     this.on('pause', () => {
       if (this.video.ended || this.disposed || !this.reachedPlaying) return;
       if (!this.video.paused) return; // a stale event (the video already carried on): do not show "Paused"
@@ -309,7 +312,8 @@ class Player {
     this.on('durationchange', () => { this.creditsAt = creditsStart(this.segments, this.duration); this.ui.setTicks(chapterTicks(this.item?.chapters ?? [], this.duration)); this.paintAll(true); });
     this.on('ended', () => this.finish());
     this.on('volumechange', () => { store.set('player.volume', this.video.volume); store.set('player.muted', this.video.muted); this.ui.paintVolume(this.video.volume, this.video.muted); });
-    this.on('ratechange', () => { if (this.video.playbackRate !== 1 || store.has('player.speed')) store.set('player.speed', this.video.playbackRate); this.paintMenus(); });
+    // the end time depends on the speed: repaint it straight away
+    this.on('ratechange', () => { if (this.video.playbackRate !== 1 || store.has('player.speed')) store.set('player.speed', this.video.playbackRate); this.paintMenus(); this.paintEnds(); });
     this.on('error', () => void this.onVideoError());
   }
 
@@ -338,7 +342,7 @@ class Player {
         case 'skip': this.skip(); break;
         case 'next': if (this.next) this.playNext(); break;
         case 'pip': void this.togglePip(); break;
-        case 'speedUp': case 'speedDown': { const s = stepSpeed(this.video.playbackRate, a === 'speedUp' ? 1 : -1); this.video.playbackRate = s; this.ui.flash('ff', `${s}×`); this.ui.announce(`Speed ${s}`); break; }
+        case 'speedUp': case 'speedDown': { const s = stepSpeed(this.video.playbackRate, a === 'speedUp' ? 1 : -1); this.video.playbackRate = s; this.ui.osd(speedOsd(s)); this.ui.announce(s === 1 ? 'Speed normal' : `Speed ${s}`); break; }
         case 'chapterPrev': case 'chapterNext': this.chapterStep(a === 'chapterNext' ? 1 : -1); break;
       }
       this.ui.wake();
@@ -381,7 +385,7 @@ class Player {
     const hide = !seg || this.ended || (seg.type === 'Outro' && this.upNextActive());
     this.ui.setSkip(hide || !seg ? null : skipLabel(seg.type), seg ? segmentLeft(seg, t) : 1);
     this.paintUpNext();
-    if (this.ui.pauseVisible || this.ui.controlsVisible) this.paintEnds();
+    this.paintEnds();
   }
 
   private paintMeta(item: MediaItem): void {
@@ -416,7 +420,6 @@ class Player {
     this.pauseTimer = window.setTimeout(() => {
       const it = this.item; if (!it || !this.video.paused || this.ended) return;
       const ep = it.kind === 'episode';
-      this.ui.showPause({ title: it.name, meta: '' });
       const logoTag = ep ? it.seriesImageTags.logo : it.imageTags.logo;
       const ch = it.chapters ?? [];
       const ci = chapterAt(ch, this.position);
@@ -437,12 +440,13 @@ class Player {
     }, 500);
   }
 
+  /** "Ends at" in the control row (cached there, so calling this every frame is cheap) and the pause screen's live bits. */
   private paintEnds(): void {
     const d = this.duration;
-    if (!(d > 0)) return;
-    const left = (d - this.position) / (this.video.playbackRate || 1);
+    if (!(d > 0) || this.ended) { this.ui.setEnds(null); return; }
+    const left = Math.max(0, d - this.position) / (this.video.playbackRate || 1);
     const ends = clock(new Date(Date.now() + left * 1000));
-    this.ui.setEnds(ends, leftText(left), this.position / d);
+    this.ui.setEnds(ends);
     if (this.video.paused) {
       const mins = Math.floor((Date.now() - this.pausedAt) / 60_000);
       this.ui.paintPauseScreen(this.position / d, leftText(left), ends, mins >= 1 ? `Paused ${mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`} ago` : '');
@@ -488,7 +492,7 @@ class Player {
 
   private seekBy(d: number, how?: 'tap' | 'key'): void {
     this.seekTo(this.position + d);
-    if (how !== 'tap') this.ui.flash(d < 0 ? 'rw' : 'ff', `${Math.abs(d)} seconds`);
+    if (how !== 'tap') this.ui.osd(seekOsd(d, this.ui.osdShowing));
     this.ui.wake();
   }
 
@@ -502,13 +506,13 @@ class Player {
   private setVolume(v: number, show = false): void {
     const nv = clamp(Math.round(v * 10) / 10, 0, 1);
     this.video.volume = nv; this.video.muted = nv === 0;
-    if (show) this.ui.flash(nv === 0 ? 'mute' : nv < 0.5 ? 'vollow' : 'vol', nv === 0 ? 'Muted' : `${Math.round(nv * 100)}%`, nv);
+    if (show) { this.ui.osd(volumeOsd(nv, nv === 0)); this.ui.announce(nv === 0 ? 'Muted' : `Volume ${Math.round(nv * 100)} percent`); }
   }
 
   private toggleMute(): void {
     this.video.muted = !this.video.muted;
     if (!this.video.muted && this.video.volume === 0) this.video.volume = 0.6;
-    this.ui.flash(this.video.muted ? 'mute' : 'vol', this.video.muted ? 'Muted' : 'Sound on');
+    this.ui.osd(volumeOsd(this.video.volume, this.video.muted));
     this.ui.announce(this.video.muted ? 'Muted' : 'Sound on');
   }
 
@@ -522,7 +526,7 @@ class Player {
 
   private toggleSubs(): void {
     const v = this.info?.version ?? this.item?.versions?.[0];
-    if (!v?.subtitles.length) { this.ui.flash('cc', 'No subtitles in this file'); return; }
+    if (!v?.subtitles.length) { this.ui.osd({ icon: 'cc', label: 'No subtitles in this file' }, 1800); return; }
     if (this.choice.sub >= 0) { void this.choose('sub', '-1'); return; }
     const pick = this.lastSubOn >= 0 && v.subtitles.some(s => s.index === this.lastSubOn) ? this.lastSubOn : (subtitleChoices(v)[0]?.index ?? -1);
     void this.choose('sub', String(pick));
@@ -544,7 +548,7 @@ class Player {
       if (how === 'none') return;
       this.choice.sub = next; if (next >= 0) this.lastSubOn = next;
       const label = next < 0 ? 'Off' : (v.subtitles.find(s => s.index === next)?.label ?? 'On');
-      this.ui.announce(`Subtitles: ${label}`); this.ui.flash('cc', next < 0 ? 'Subtitles off' : `Subtitles: ${label}`);
+      this.ui.announce(`Subtitles: ${label}`); this.ui.osd({ icon: 'cc', label: next < 0 ? 'Subtitles off' : `Subtitles: ${friendlyLabel(label)}` }, 1600);
       this.rememberChoice();
       if (how === 'track' && this.item) { this.tracks.show(this.item.id, v, next, this.token); this.paintMenus(); }
       else await this.reload(at);
@@ -601,7 +605,7 @@ class Player {
             this.choice.sub = pick.index; this.lastSubOn = pick.index;
             this.rememberChoice();
             await this.reload(this.position);
-            this.ui.flash('cc', `Subtitles: ${friendlyLabel(pick.label)}`);
+            this.ui.osd({ icon: 'cc', label: `Subtitles: ${friendlyLabel(pick.label)}` }, 1600);
             return;
           }
           await new Promise(r => setTimeout(r, 1500));
@@ -692,14 +696,14 @@ class Player {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await this.ui.fsTarget.requestFullscreen();
-    } catch { this.ui.flash('full', 'Full screen is not available here'); }
+    } catch { this.ui.osd({ icon: 'full', label: 'Full screen is not available here' }, 2200); }
   }
 
   private async togglePip(): Promise<void> {
     try {
       if (document.pictureInPictureElement) await document.exitPictureInPicture();
       else await this.video.requestPictureInPicture();
-    } catch { this.ui.flash('pip', 'Small window is not available here'); }
+    } catch { this.ui.osd({ icon: 'pip', label: 'Small window is not available here' }, 2200); }
   }
 
   /* ───────── seek-bar preview ───────── */

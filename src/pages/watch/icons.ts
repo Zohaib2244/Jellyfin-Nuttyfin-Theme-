@@ -14,6 +14,7 @@ const SYMBOLS = {
   vol: `<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11"/>`,
   vollow: `<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/>`,
   mute: `<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>`,
+  speed: `<path d="M4.6 17a8.5 8.5 0 1 1 14.8 0"/><path d="M12 14l4.2-4.6"/><circle cx="12" cy="14" r="1.3" fill="currentColor" stroke="none"/>`,
   cc: `<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 13.5h4M13.5 13.5H17M7 10h2M11.5 10H17"/>`,
   pip: `<rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11.5" width="6.5" height="5" rx="1" fill="currentColor" stroke="none"/>`,
   full: `<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>`,

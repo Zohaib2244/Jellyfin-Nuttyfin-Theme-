@@ -7,6 +7,7 @@ import { morphHeight } from '../../lib/morph';
 import { esc, html, raw, setHtml } from '../../lib/html';
 import { store } from '../../lib/storage';
 import { ic, spriteMarkup, type PlIcon } from './icons';
+import { splitClock, type Osd } from './osd';
 import { clamp, fmt, spoken } from './timefmt';
 
 export interface MenuChoice { value: string; label: string; hint?: string }
@@ -99,10 +100,11 @@ export class PlayerUI {
   private remTotal = false;
   private sheetOpen = false;
   private errorOpen = false;
-  private flashEl!: HTMLElement;
+  private osdEl!: HTMLElement;
+  private osdTimer: number | undefined;
+  private osdNow: Osd | null = null;
   private lastCue = '';
   private upBuilt = '';
-  private pausedCard = false;
 
   constructor(private readonly host: UIHost) {
     const root = document.createElement('main');
@@ -114,7 +116,7 @@ export class PlayerUI {
     setHtml(root, this.markup());
     this.root = root;
     this.video = this.$('video');
-    this.flashEl = this.$('.pl-flash');
+    this.osdEl = this.$('.pl-osd');
     this.wire();
   }
 
@@ -128,7 +130,6 @@ export class PlayerUI {
         <p class="pl-subs" aria-hidden="true"></p>
         <div class="pl-rip l" aria-hidden="true"><span>${ic('rw')}<em></em></span></div>
         <div class="pl-rip r" aria-hidden="true"><span>${ic('ff')}<em></em></span></div>
-        <div class="pl-flash" aria-hidden="true">${ic('play')}<span class="vb"><i></i></span><span class="t"></span></div>
         <div class="pl-spin" aria-hidden="true"></div>
         <div class="pl-center pl-ui">
           <button class="pl-ibtn rw" type="button" data-act="rw" aria-label="Back 10 seconds">${ic('rw')}</button>
@@ -145,7 +146,7 @@ export class PlayerUI {
       <div class="pl-toast hint" role="status"></div>
       <div class="pl-toast resume" role="status"></div>
       <div class="pl-toast note" role="status"></div>
-      <section class="pl-pause" aria-hidden="true"><p class="pl-k">Paused</p><p class="pe-big"><span class="pe-lbl">Ends</span><b class="pe-t"></b><small class="pe-ap"></small></p><span class="pe-bar"><i></i></span><p class="pe-left"></p></section>
+      <div class="pl-osd" aria-hidden="true"><div class="po-row">${ic('vol')}<p class="po-v"><b class="po-big"></b><small class="po-unit"></small></p><p class="po-label"></p></div><span class="po-bar"><i></i></span></div>
       <section class="pl-ps" aria-hidden="true"></section>
       <button class="pl-pill pl-skip" type="button" data-act="skip" tabindex="-1"><span class="lbl">Skip intro</span>${ic('skipnext')}<i class="left" aria-hidden="true"></i></button>
       <section class="pl-up pl-card" aria-label="Up next"></section>
@@ -169,6 +170,7 @@ export class PlayerUI {
             </div>
           </div>
           <div class="pl-ctl-r">
+            <p class="pl-ends" hidden><span class="pe-l">Ends <span class="pe-at">at </span></span><b class="pe-t"></b><span class="pe-ap"></span></p>
             <button class="pl-ibtn nextbtn" type="button" data-act="next" aria-label="Next episode" data-tip="Next episode (Shift N)" hidden>${ic('skipnext')}</button>
             <button class="pl-ibtn morebtn" type="button" data-act="sheet" aria-haspopup="dialog" aria-expanded="false" aria-label="Audio, subtitles and more" data-tip="Audio, subtitles &amp; more (C)">${ic('cc')}</button>
             <button class="pl-ibtn pipbtn" type="button" data-act="pip" aria-label="Picture in picture" data-tip="Picture in picture (P)">${ic('pip')}</button>
@@ -244,7 +246,7 @@ export class PlayerUI {
 
   destroy(): void {
     window.clearTimeout(this.hideTimer); window.clearTimeout(this.tapTimer); window.clearTimeout(this.resumeTimer);
-    window.clearTimeout(this.hintTimer); window.clearTimeout(this.noteTimer);
+    window.clearTimeout(this.hintTimer); window.clearTimeout(this.noteTimer); window.clearTimeout(this.osdTimer);
     document.removeEventListener('fullscreenchange', this.onFs);
   }
 
@@ -298,17 +300,27 @@ export class PlayerUI {
     el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   }
 
-  /** The centre glyph that confirms a keyboard or tap action, then fades. */
-  flash(icon: PlIcon, text = '', level?: number): void {
-    const f = this.flashEl;
-    (f.querySelector('use') as SVGUseElement).setAttribute('href', `#pl-${icon}`);
-    (f.querySelector('.t') as HTMLElement).textContent = text;
-    // volume changes show a bar that fills to the new level
-    const bar = f.querySelector<HTMLElement>('.vb');
-    f.classList.toggle('withbar', level != null);
-    if (bar) (bar.firstElementChild as HTMLElement).style.width = `${Math.round(Math.max(0, Math.min(1, level ?? 0)) * 100)}%`;
-    f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  /** The top-right card that confirms a keyboard or tap action (volume, seek, speed, play/pause, subtitles). It slides in
+   *  once, then only its content changes while presses keep coming, and it steps away ~1.2 s after the last one. */
+  osd(o: Osd, ms = 1200): void {
+    const el = this.osdEl;
+    (el.querySelector('use') as SVGUseElement).setAttribute('href', `#pl-${o.icon}`);
+    (el.querySelector('.po-big') as HTMLElement).textContent = o.value ?? '';
+    (el.querySelector('.po-unit') as HTMLElement).textContent = o.unit ?? '';
+    (el.querySelector('.po-label') as HTMLElement).textContent = o.label ?? '';
+    el.classList.toggle('has-v', !!o.value);
+    el.classList.toggle('word', !!o.value && !/\d/.test(o.value));
+    el.classList.toggle('has-bar', o.level != null);
+    el.classList.toggle('muted', !!o.muted);
+    if (o.level != null) (el.querySelector('.po-bar i') as HTMLElement).style.transform = `scaleX(${clamp(o.level, 0, 1)})`;
+    el.dataset.kind = o.kind ?? 'text';
+    this.osdNow = o;
+    el.classList.add('on');
+    window.clearTimeout(this.osdTimer);
+    this.osdTimer = window.setTimeout(() => { el.classList.remove('on'); this.osdNow = null; }, ms);
   }
+  /** What the card shows right now (null once it has gone), so repeated seeks can add up. */
+  get osdShowing(): Osd | null { return this.osdNow; }
 
   announce(msg: string): void {
     const live = this.$('#plLive');
@@ -443,7 +455,7 @@ export class PlayerUI {
       if (b.dataset.tip !== undefined) b.dataset.tip = on ? 'Pause (Space)' : 'Play (Space)';
     }
     if (on) this.hidePause();
-    if (!silent) { this.flash(on ? 'play' : 'pause'); this.announce(on ? 'Playing' : 'Paused'); }
+    if (!silent) { this.osd({ kind: 'state', icon: on ? 'play' : 'pause', label: on ? 'Playing' : 'Paused' }, 900); this.announce(on ? 'Playing' : 'Paused'); }
     this.wake();
   }
 
@@ -538,26 +550,21 @@ export class PlayerUI {
     const a = q('.ps-away'); if (a) { a.textContent = away; a.hidden = !away; }
   }
 
-  /* time widget (top right): when it ends, how much is left. Always there while paused; with the controls while playing. */
-  showPause(_info: { title: string; meta: string; synopsis?: string }): void {
-    this.$('.pl-pause').classList.add('on'); this.pausedCard = true;
-  }
+  /* "Ends at 10:42 pm" in the control row, under the time left. index.ts repaints it as the clock, the position or the speed
+     changes; null hides it (length unknown, or the film is over). */
   private endsKey = '';
-  /** `endsAt` like "10:42 pm", `left` like "1 h 12 min", `done` 0..1 of the film watched. */
-  setEnds(endsAt: string, left: string, done: number): void {
-    const key = `${endsAt}|${left}|${Math.round(done * 200)}`;
-    if (key === this.endsKey) return;
-    this.endsKey = key;
-    const w = this.$('.pl-pause');
-    const m = /^(.*?)\s*([ap]m)$/i.exec(endsAt);
-    (w.querySelector('.pe-t') as HTMLElement).textContent = m ? m[1] ?? endsAt : endsAt;
-    (w.querySelector('.pe-ap') as HTMLElement).textContent = m ? m[2] ?? '' : '';
-    (w.querySelector('.pe-left') as HTMLElement).textContent = `${left} left`;
-    (w.querySelector('.pe-bar i') as HTMLElement).style.transform = `scaleX(${clamp(done, 0, 1)})`;
-    w.classList.add('ready');
+  setEnds(endsAt: string | null): void {
+    const w = this.$('.pl-ends');
+    if (!endsAt) { w.hidden = true; this.endsKey = ''; return; }
+    if (endsAt === this.endsKey) return;
+    this.endsKey = endsAt;
+    const c = splitClock(endsAt);
+    (w.querySelector('.pe-t') as HTMLElement).textContent = c.time;
+    (w.querySelector('.pe-ap') as HTMLElement).textContent = c.ap ? ` ${c.ap}` : '';
+    w.hidden = false;
   }
-  hidePause(): void { this.$('.pl-pause').classList.remove('on'); this.$('.pl-ps').classList.remove('on'); this.pausedCard = false; }
-  get pauseVisible(): boolean { return this.pausedCard; }
+  hidePause(): void { this.$('.pl-ps').classList.remove('on'); }
+  get pauseVisible(): boolean { return this.$('.pl-ps').classList.contains('on'); }
 
   /* toasts */
   showResume(t: number): void {

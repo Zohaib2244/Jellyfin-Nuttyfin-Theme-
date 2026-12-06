@@ -39,18 +39,7 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
 .pl-subs:empty { display: none; }
 .pl[data-ui="on"] .pl-subs { transform: translateY(-92px); }
 
-/* centre glyph + double-tap ripples */
-.pl-flash { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border-radius: 999px; background: rgba(16, 13, 10, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fbf6ea; opacity: 0; pointer-events: none; white-space: nowrap; font-size: 14px; }
-.pl-flash svg.i { width: 20px; height: 20px; flex: none; }
-.pl-flash .t { color: #f3ecdc; }
-.pl-flash .t:empty { display: none; }
-.pl-flash:has(.t:empty) { padding: 0 12px; }
-.pl-flash .vb { display: none; width: 140px; height: 6px; border-radius: 3px; background: rgba(246, 240, 228, .25); overflow: hidden; }
-.pl-flash .vb i { display: block; height: 100%; border-radius: 3px; background: var(--pl-accent); transition: width 120ms var(--ease-out); }
-.pl-flash.withbar .vb { display: block; }
-.pl-flash.withbar .t { min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
-.pl-flash.go { animation: pl-flash 900ms var(--ease-out) both; }
-@keyframes pl-flash { 0% { opacity: 0; transform: translate(-50%, -6px); } 18% { opacity: 1; transform: translate(-50%, 0); } 75% { opacity: 1; } 100% { opacity: 0; } }
+/* double-tap ripples */
 .pl-rip { position: absolute; top: 0; bottom: 0; width: 42%; display: grid; place-items: center; pointer-events: none; opacity: 0; color: #fbf6ea; font-size: 14px; }
 .pl-rip.l { left: 0; border-radius: 0 50% 50% 0 / 0 50% 50% 0; }
 .pl-rip.r { right: 0; border-radius: 50% 0 0 50% / 50% 0 0 50%; }
@@ -172,21 +161,36 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
 .pl-ring .fgc { stroke: var(--pl-accent); stroke-dasharray: 1; stroke-dashoffset: 0; stroke-linecap: round; }
 .pl-ring svg.i { width: 12px; height: 12px; }
 
-.pl-top { padding-right: calc(var(--pl-gut) + 190px); }
-/* Time widget, top right: "Ends 10:42 pm", a thin bar of how far in you are, and the time left. Shown while paused,
-   and with the controls while playing. Fades only (opacity), no movement. */
-.pl-pause { position: absolute; top: calc(18px + env(safe-area-inset-top)); right: var(--pl-gut); min-width: 168px; padding: 10px 14px 12px; border-radius: 14px; background: rgba(16, 13, 10, .58); border: 1px solid var(--pl-hair); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--pl-text); text-align: right; opacity: 0; visibility: hidden; transition: opacity 500ms var(--ease), visibility 0s linear 500ms; pointer-events: none; }
-.pl-pause.ready.on, .pl[data-ui="on"] .pl-pause.ready { opacity: 1; visibility: visible; transition: opacity 380ms var(--ease-out), visibility 0s; }
-.pl.pl-failed .pl-pause, .pl:has(.pl-end.on) .pl-pause { display: none; }
-.pl-pause .pl-k { display: none; margin: 0 0 2px; }
-.pl-pause.on .pl-k { display: block; }
-.pl-pause .pe-big { margin: 0; display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
-.pl-pause .pe-lbl { font-size: 13px; color: var(--pl-muted); }
-.pl-pause .pe-t { font-family: var(--font-px); font-weight: 400; font-size: 30px; letter-spacing: .02em; color: #fbf6ea; }
-.pl-pause .pe-ap { font-family: var(--font-px); font-size: 14px; color: var(--pl-muted); text-transform: uppercase; }
-.pl-pause .pe-bar { display: block; height: 3px; margin: 9px 0 6px; border-radius: 2px; background: rgba(232, 223, 200, .18); overflow: hidden; }
-.pl-pause .pe-bar i { display: block; height: 100%; background: var(--pl-accent); transform-origin: left center; transform: scaleX(0); transition: transform 400ms var(--ease-out); }
-.pl-pause .pe-left { margin: 0; font-family: var(--font-mono); font-size: 12.5px; color: var(--pl-muted); font-variant-numeric: tabular-nums; }
+/* On-screen card, top right (6 Dec 2026): confirms volume, mute, seek, speed, play/pause and subtitle presses. Same place and
+   shape as the old "Ends" time widget. Slides in from the right (transform + opacity only); while presses keep coming only its
+   content changes (no replay, no flicker); ~1.2 s after the last one it slides out. The level bar moves with scaleX. */
+.pl-osd { position: absolute; z-index: 4; top: calc(18px + env(safe-area-inset-top)); right: var(--pl-gut); min-width: 168px; max-width: min(360px, calc(100% - 2 * var(--pl-gut))); padding: 10px 14px 12px; border-radius: 14px; background: rgba(16, 13, 10, .72); border: 1px solid var(--pl-hair); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--pl-text); pointer-events: none;
+  opacity: 0; visibility: hidden; transform: translateX(14px); transition: opacity 260ms var(--ease), transform 300ms var(--ease), visibility 0s linear 300ms; }
+.pl-osd.on { opacity: 1; visibility: visible; transform: none; transition: opacity 180ms var(--ease-out), transform 260ms var(--ease-out), visibility 0s; }
+.pl.pl-failed .pl-osd, .pl:has(.pl-end.on) .pl-osd { display: none; }
+.po-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 30px; }
+.pl-osd svg.i { width: 24px; height: 24px; color: #fbf6ea; }
+.po-v { display: none; margin: 0; align-items: baseline; gap: 4px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pl-osd.has-v .po-v { display: flex; }
+.po-big { font-family: var(--font-px); font-weight: 400; font-size: 30px; letter-spacing: .02em; color: #fbf6ea; min-width: 2.2ch; text-align: right; }
+.pl-osd.word .po-big { font-size: 22px; min-width: 0; }
+.po-unit { font-family: var(--font-px); font-size: 14px; color: var(--pl-muted); }
+.po-unit:empty { display: none; }
+.po-label { margin: 0; font-size: 14.5px; line-height: 1.3; color: #f3ecdc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-label:empty, .pl-osd.has-v .po-label { display: none; }
+.po-bar { display: none; height: 3px; margin: 9px 0 0; border-radius: 2px; background: rgba(232, 223, 200, .18); overflow: hidden; }
+.pl-osd.has-bar .po-bar { display: block; }
+.po-bar i { display: block; height: 100%; background: var(--pl-accent); transform-origin: left center; transform: scaleX(0); transition: transform 160ms var(--ease-out), background-color var(--d-small) var(--ease); }
+.pl-osd.muted .po-bar i { background: rgba(232, 223, 200, .38); }
+.pl-osd.muted svg.i { color: var(--pl-accent); }
+.pl-osd.muted .po-big { color: var(--pl-muted); }
+
+/* "Ends at 10:42 pm" in the control row, right under the time left on the seek bar. Quiet: it is a fact, not a control. */
+.pl-ends { margin: 0 8px 0 0; font-size: 13px; color: var(--pl-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.pl-ends[hidden] { display: none; }
+.pl-ends .pe-t { font-family: var(--font-mono); font-weight: 400; font-size: 13px; color: #e6dfcd; font-variant-numeric: tabular-nums; }
+.pl-ends .pe-ap { font-family: var(--font-mono); font-size: 13px; color: #e6dfcd; }
+.pl-ctl-r { min-width: 0; }
 
 .pl-end, .pl-error { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; opacity: 0; visibility: hidden; transition: opacity 700ms var(--ease), visibility 0s linear 700ms; background: rgba(8, 6, 5, .55); }
 .pl-error { background: rgba(8, 6, 5, .94); }
@@ -270,11 +274,12 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   .pl[data-ui="on"] .pl-subs { transform: translateY(-70px); }
   .pl-up { left: var(--pl-gut); right: var(--pl-gut); width: auto; bottom: 118px; }
   .pl-skip { bottom: 118px; }
-  .pl-top { padding-right: calc(var(--pl-gut) + 120px); }
-  .pl-pause { min-width: 0; padding: 7px 11px 9px; border-radius: 12px; }
-  .pl-pause .pe-t { font-size: 22px; }
-  .pl-pause .pe-bar { margin: 6px 0 4px; }
-  .pl-pause .pe-left { font-size: 11.5px; }
+  .pl-osd { min-width: 128px; padding: 7px 11px 9px; border-radius: 12px; }
+  .po-big { font-size: 22px; }
+  .pl-osd.word .po-big { font-size: 18px; }
+  .po-bar { margin-top: 6px; }
+  .pl-ends { margin-right: 2px; font-size: 12px; }
+  .pl-ends .pe-at { display: none; }
   .pl-toast.resume { bottom: calc(126px + env(safe-area-inset-bottom)); }
   .pl-toast.hint { display: none; }
   /* sheets become bottom sheets */
@@ -283,6 +288,8 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   .pl-sheet .grab { display: block; width: 40px; height: 4px; border-radius: 4px; background: rgba(232, 223, 200, .3); margin: 8px auto 0; flex: none; }
   .pl-cols { grid-template-columns: 1fr; gap: 18px; }
 }
+/* the narrowest phones (360px with Next, CC, PiP and Full screen showing): "Ends 7:52", the am/pm goes */
+@media (max-width: 380px) { .pl-ends .pe-ap { display: none; } }
 /* phone held upright: letterboxed 16:9 picture, chrome above and below it */
 @media (max-width: 760px) and (orientation: portrait) {
   .pl-frame { inset: auto 0; top: 24%; aspect-ratio: 16 / 9; }
@@ -293,7 +300,6 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   .pl-subs span { font-size: calc(15px * var(--pl-subsz, 1)); }
   .pl-center { gap: 34px; top: calc(24% + 28.125vw); }
   .pl-center .pl-ibtn { width: 54px; height: 54px; } .pl-center .pl-ibtn.play { width: 68px; height: 68px; }
-  .pl-flash { top: 72px; }
   .pl-top { align-items: flex-start; }
 }
 /* phone on its side: keep everything in thumb reach and out of the way */
@@ -301,7 +307,7 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   .pl-top { padding-top: calc(10px + env(safe-area-inset-top)); padding-left: max(var(--pl-gut), env(safe-area-inset-left)); }
   .pl-bar { padding-left: max(var(--pl-gut), env(safe-area-inset-left)); padding-right: max(var(--pl-gut), env(safe-area-inset-right)); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
   .pl-ctlrow { margin-top: 0; }
-  .pl-pause { top: calc(10px + env(safe-area-inset-top)); right: max(var(--pl-gut), env(safe-area-inset-right)); }
+  .pl-osd { top: calc(10px + env(safe-area-inset-top)); right: max(var(--pl-gut), env(safe-area-inset-right)); }
   .pl-up { left: auto; width: 320px; bottom: 96px; padding: 12px; }
   .pl-up .th { width: 96px; }
   .pl-up h3 { font-size: 16px; }
@@ -314,17 +320,18 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pl-ui, .pl-top.pl-ui, .pl-center.pl-ui, .pl-skip, .pl-up, .pl-pause, .pl-sheet, .pl-toast, .pl-peek { transform: none !important; }
+  .pl-ui, .pl-top.pl-ui, .pl-center.pl-ui, .pl-skip, .pl-up, .pl-osd, .pl-sheet, .pl-toast, .pl-peek { transform: none !important; }
+  .pl-osd, .pl-osd.on, .po-bar i { transition: none !important; }
   .pl-center.pl-ui, .pl[data-ui="on"] .pl-center.pl-ui { transform: translate(-50%, -50%) !important; }
   .pl-toast { transform: translateX(-50%) !important; }
   .pl-peek { transform: translateX(-50%) !important; }
-  .pl-ui, .pl-skip, .pl-up, .pl-pause, .pl-toast, .pl-veil, .pl-sheet, .pl-dim { transition-duration: 160ms !important; transition-delay: 0s !important; }
-  .pl-flash.go { animation: pl-flashrm 760ms linear both; }
-  .pl-rip.go { animation: pl-flashrm 700ms linear both; }
+  .pl-ui, .pl-skip, .pl-up, .pl-toast, .pl-veil, .pl-sheet, .pl-dim { transition-duration: 160ms !important; transition-delay: 0s !important; }
+  .pl-rip.go { animation: pl-riprm 700ms linear both; }
   .pl[data-busy="on"] .pl-spin { animation-duration: 2.4s; }
   .pl[data-ui="on"] .pl-subs { transition: none; }
 }
-@keyframes pl-flashrm { 0% { opacity: 0; transform: translateX(-50%); } 15% { opacity: 1; transform: translateX(-50%); } 75% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%); } }
+/* opacity only: the ripples are not centred with a transform (the old shared keyframes shifted them half off screen) */
+@keyframes pl-riprm { 0% { opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 
 /* "Find or upload subtitles" under the subtitle list, and its dialog above the player */
 .pl-subfind { width: 100%; margin-top: 10px; justify-content: flex-start; gap: 10px; }
@@ -336,7 +343,7 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   background: linear-gradient(90deg, rgba(8, 6, 5, .92) 0%, rgba(8, 6, 5, .78) 32%, rgba(8, 6, 5, .35) 62%, rgba(8, 6, 5, .15) 100%), linear-gradient(0deg, rgba(8, 6, 5, .6), transparent 40%);
   transition: opacity 220ms var(--ease), visibility 0s linear 220ms; }
 .pl[data-ui="off"] .pl-ps.on, .pl:not([data-ui]) .pl-ps.on { opacity: 1; visibility: visible; transition: opacity 900ms var(--ease-out) 200ms, visibility 0s; }
-.pl[data-ui="off"]:has(.pl-ps.on) .pl-pause, .pl[data-ui="off"]:has(.pl-ps.on) .pl-subs { opacity: 0; }
+.pl[data-ui="off"]:has(.pl-ps.on) .pl-subs { opacity: 0; }
 .ps-in { width: min(620px, 52vw); display: flex; flex-direction: column; gap: 12px; transform: translateY(10px); transition: transform 900ms var(--ease-out) 200ms; }
 .pl[data-ui="off"] .pl-ps.on .ps-in { transform: none; }
 .ps-k { margin: 0; font-family: var(--font-px); font-size: 15px; letter-spacing: .22em; text-transform: uppercase; color: var(--pl-muted); }
