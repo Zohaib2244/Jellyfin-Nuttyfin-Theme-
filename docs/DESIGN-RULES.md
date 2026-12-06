@@ -66,3 +66,17 @@ Owner: "the website is missing some much needed animations": add them everywhere
 - Home: Recently added is shorter (3 rows) and is an "arrivals line" (a dashed rail with a stamp per title, posters under it), replacing the list + tilted collage. Under it, "New to request": new films / new shows / trending from Seerr that the library does not have; a card opens the usual request sheet.
 - Explore: a "Your shows" tile (Watching / Not started / Caught up / Best rated) and a Both / Films / Shows switch on the mood and genre tiles.
 - (later, 5 Dec) Pause screen, Netflix-style and more: a few seconds after pausing, once the controls have stepped away, the picture dims from the left and shows "You're watching", the title logo (else the title), S·E and episode name, the meta line, the synopsis, a "where you are" card (percent, bar, time left, live "Ends at", the chapter when it has a real name, "Paused N min ago"), Up next for episodes, and "Press Space to carry on". Any movement brings the controls (with the top-right Ends widget) back and the screen steps aside. Phones keep the controls while paused, so they do not get it.
+
+## Owner update — 6 December 2026 (player)
+- The top-right "Ends" time widget (5 Dec "Player time widget" rule) is replaced: it repeated the seek bar's elapsed / time left. Gone while playing and while paused. The pause screen keeps its own "where you are" card with the live "Ends at".
+- "Ends at 12:41 am" is a quiet label in the bottom control row, on the right just under the time left. It updates live (every minute, on seek, on speed change) and hides while the length is unknown or the film is over. Phones show "Ends 12:41 am"; the narrowest (≤380px) show "Ends 12:41".
+- The top right now holds the on-screen card that confirms key and tap actions (volume up/down, mute, seek ±10 s that adds up on repeated presses, speed, play/pause, subtitles), in the old widget's place and shape: a dark translucent rounded card with a thin border, icon, big pixel digits and, for volume, a thin level bar (Muted: mute icon, "Muted", greyed bar). It slides in from the right (transform + opacity), only its content changes while presses keep coming, and it slides out ~1.2 s after the last one. Reduced motion: instant. Code: `src/pages/watch/osd.ts` (content) and `.pl-osd` in watch.css. The centre-top flash is gone.
+
+## Owner update — 6 December 2026 (UI round)
+- Sign-in hands over with an animation: the card lifts away and the poster wall pulls back, then the rail slides in, the top bar drops in and the page rises (body.shell-enter, also after the player).
+- Rail clock: time in pixel digits, AM/PM tag, and a small tear-off calendar tile (month / day / weekday).
+- Request stepper: five labelled steps with their own picture (Asked, Approved, Waiting, Downloading, Ready); done = green tick, now = lit + bold, to come = dashed.
+- Avatars are never circles: a square tile with pixel-stepped corners in a pixel outline (.pic-f / .pic).
+- Account menu: rows arrive one by one, sub-pages slide sideways. Home tabs: direction-aware sweep of tiles (Home and Continue Watching included); the tab line "inchworms".
+- Tile titles and small labels use the readable sans (bold, text colour), not the pixel font under 16px.
+- Continue Watching uses 2:3 posters with no count line. The small "go" button is outlined with the play mark in its own lit square.
