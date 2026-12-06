@@ -83,3 +83,10 @@ Local commits `9eaa594`, `15c8b00` and `debbab9`. To go live, apply by hand:
   and the tunnel config from before: ~/temp/archive/2026-12-01/*.before-nuttyfin*.
 - TV interface (src/tv/) deployed; it shows only in the Google TV app or with ?tv=1.
 - Helper: NUTFIN_FORGEJO_URL / NUTFIN_FORGEJO_TOKEN / NUTFIN_TV_REPO in /etc/nuttyfin-helper.env (TV app updates).
+
+## 6 December 2026 release
+
+Release `20261206-072641-7b70942` (previous: `20261203-191246-c5e1483`). Static only: no Caddy reload, no helper change.
+Contents: subtitle find/upload (Details and player), player time widget top right, Netflix-style pause screen, watched-films
+setting (Keep / Mark / Remove for Recently added and Explore) with the Seen band, pixel-grid placeholders, Recently added
+arrivals line, New to request tile, Your shows in Explore. Built from a clean export of the commit.
