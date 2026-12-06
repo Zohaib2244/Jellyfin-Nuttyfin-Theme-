@@ -85,7 +85,14 @@ export const skeletonGrid = (n = 6): string => `<div class="rq-skgrid" aria-hidd
 export const skeletonRows = (n = 3): string => `<div class="rq-skrows" aria-hidden="true">${'<div><i class="rq-sk pic"></i><span><i class="rq-sk line"></i><i class="rq-sk line s"></i></span></div>'.repeat(n)}</div>`;
 
 /* ── request rows ── */
-/** Five dots: Requested, Approved, Waiting, Downloading, In the library. Declined has no stepper. */
+/**
+ * Five labelled steps, each with its own picture, so the track reads on its own without the line under it
+ * (owner 6 Dec: "the bar and icons are not self-explanatory"): Asked, Approved, Waiting (calendar when it waits for a
+ * release date), Downloading, Ready. Done steps are green ticks, the current one is lit in its colour with its label in
+ * bold, the rest are dim outlines. Declined has no stepper.
+ */
+const STEP_ICON = ['ask', 'check', 'clock', 'dl', 'play'] as const;
+const STEP_WORD = ['Asked', 'Approved', 'Waiting', 'Downloading', 'Ready'] as const;
 export function stepper(s: Stage): SafeHtml {
   if (s.id === 'declined') return raw('');
   const bad = s.id === 'failed';
@@ -95,7 +102,9 @@ export function stepper(s: Stage): SafeHtml {
   return html`<ol class="rq-stepper ${s.id}" aria-label="${gone ? 'Was added to the library, then removed' : `Progress: ${STEPS[s.step]}, step ${s.step + 1} of ${STEPS.length}`}">${labels.map((label, i) => {
     const st = gone ? (i === s.step ? 'gone' : 'done')
       : i < s.step || (i === s.step && s.step === 4 && s.id !== 'partial') ? 'done' : i === s.step ? (bad ? 'bad' : 'now') : 'todo';
-    return html`<li class="${st}" ${i === s.step ? raw('aria-current="step"') : ''}><i aria-hidden="true"></i><span>${label}</span></li>`;
+    const pic = st === 'done' ? 'check' : st === 'gone' ? 'x' : st === 'bad' ? 'flag' : i === 2 && s.waitsFor ? 'cal' : STEP_ICON[i] ?? 'check';
+    const word = gone && i === 4 ? 'Removed' : bad && i === s.step ? 'Stuck' : s.id === 'partial' && i === 4 ? 'Some ready' : STEP_WORD[i] ?? label;
+    return html`<li class="${st}" ${i === s.step ? raw('aria-current="step"') : ''}><i aria-hidden="true">${ic(pic)}</i><b aria-hidden="true">${word}</b><span>${label}</span></li>`;
   })}</ol>`;
 }
 

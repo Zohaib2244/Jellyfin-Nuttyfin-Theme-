@@ -14,7 +14,7 @@
 .rq .rq-gh { display: flex; align-items: baseline; gap: 10px; margin: 0; font-family: var(--font-px); font-weight: 400; font-size: 17px; letter-spacing: .05em; color: var(--text); }
 .rq .rq-gh .cnt { font: 700 13px var(--font-read); letter-spacing: 0; color: var(--muted); }
 .rq .rq-quiet { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 0; font-family: var(--font-read); font-size: 14.5px; color: var(--muted); }
-.rq .rq-sub { margin: 0 0 10px; font: 400 13px var(--font-px); letter-spacing: .05em; color: var(--muted); }
+.rq .rq-sub { margin: 0 0 10px; font: 700 13px var(--font-read); letter-spacing: .01em; color: var(--muted); }
 .rq .rq-sub:empty { display: none; }
 
 /* chips used for filters */
@@ -79,20 +79,30 @@
 .rq .rq-prog { display: block; margin-top: 7px; height: 6px; max-width: 360px; background: var(--raise); }
 .rq .rq-prog i { background: var(--num); }
 
-/* stepper: five small dots joined by a line; only the current label is visible */
-.rq .rq-stepper { list-style: none; display: flex; align-items: center; gap: 0; margin: 8px 0 0; padding: 0; max-width: 260px; }
-.rq .rq-stepper li { position: relative; flex: 1; display: flex; align-items: center; }
-.rq .rq-stepper li:last-child { flex: 0; }
-.rq .rq-stepper li::after { content: ''; flex: 1; height: 2px; margin: 0 3px; background: var(--line); }
+/* stepper: five labelled steps with a picture each (Asked, Approved, Waiting, Downloading, Ready), joined by a track.
+   Done = green tick, current = lit in its colour with a bold label, still to come = dim outline. */
+.rq .rq-stepper { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 10px 0 2px; padding: 0; max-width: 460px; }
+.rq .rq-stepper li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.rq .rq-stepper li::after { content: ''; position: absolute; top: 12px; left: calc(50% + 16px); right: calc(-50% + 16px); height: 2px; border-radius: 2px; background: var(--line); }
 .rq .rq-stepper li:last-child::after { display: none; }
 .rq .rq-stepper li.done::after { background: var(--ok); }
-.rq .rq-stepper i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); background: var(--panel); }
-.rq .rq-stepper li.done i { background: var(--ok); border-color: var(--ok); }
-.rq .rq-stepper li.now i { width: 14px; height: 14px; background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rq .rq-stepper i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: var(--bw) solid var(--line); background: var(--nested); color: var(--dim); }
+.rq .rq-stepper i svg { width: 14px; height: 14px; }
+.rq .rq-stepper b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px var(--font-read); color: var(--dim); }
+.rq .rq-stepper li.done i { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.rq .rq-stepper li.done b { color: var(--muted); }
+.rq .rq-stepper li.now i { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rq .rq-stepper li.now b, .rq .rq-stepper li.bad b, .rq .rq-stepper li.gone b { font-weight: 700; color: var(--text); }
 .rq .rq-stepper.downloading li.now i { background: var(--num); border-color: var(--num); box-shadow: 0 0 0 3px var(--num-soft); }
-.rq .rq-stepper li.bad i { width: 14px; height: 14px; background: var(--warn); border-color: var(--warn); }
+.rq .rq-stepper li.bad i { background: var(--warn); border-color: var(--warn); color: var(--accent-ink); }
+.rq .rq-stepper li.todo i { border-style: dashed; }
+@media (max-width: 520px) {
+  /* narrow: every picture stays, only the current step keeps its word */
+  .rq .rq-stepper li:not([aria-current]) b { visibility: hidden; }
+  .rq .rq-stepper li[aria-current] b { overflow: visible; }
+}
 /* removed from the library: red last step ("Removed"), red line, faded poster */
-.rq .rq-stepper li.gone i { width: 14px; height: 14px; background: var(--bad); border-color: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent); }
+.rq .rq-stepper li.gone i { background: var(--bad); border-color: var(--bad); color: var(--accent-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent); }
 .rq .rq-stepper.removed li:nth-last-child(2)::after { background: var(--bad); }
 .rq .rq-line.removed { display: flex; align-items: center; gap: 6px; color: var(--bad); font-weight: 700; }
 .rq .rq-line.removed svg { flex: none; width: 15px; height: 15px; }
@@ -339,10 +349,10 @@
 .dialog.rq-dlg .rq-dacts .btn { flex: 0 1 auto; }
 .dialog.rq-dlg .rq-tagline { margin-top: 18px; margin-bottom: 0; font: italic 15px var(--font-read); color: var(--muted); }
 .dialog.rq-dlg .rq-over { margin-top: 10px; margin-bottom: 0; font-family: var(--font-read); font-size: 15.5px; line-height: 1.6; color: var(--text); max-width: 68ch; }
-.dialog.rq-dlg .rq-dh3 { margin-top: 22px; margin-bottom: 0; font: 400 15px var(--font-px); letter-spacing: .05em; color: var(--muted); }
+.dialog.rq-dlg .rq-dh3 { margin-top: 22px; margin-bottom: 0; font: 700 15px var(--font-read); letter-spacing: .01em; color: var(--muted); }
 .dialog.rq-dlg .rq-cast { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 12px; padding: 0; margin-top: 10px; margin-bottom: 4px; }
 .dialog.rq-dlg .rq-cast li { display: grid; align-content: start; justify-items: center; text-align: center; gap: 2px; font-family: var(--font-read); }
-.dialog.rq-dlg .rq-face { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 4px; border-radius: 50%; overflow: hidden; border: var(--bw) solid var(--line); background: var(--nested); font: 700 18px var(--font-read); color: var(--muted); }
+.dialog.rq-dlg .rq-face { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 4px; border-radius: 10px; overflow: hidden; border: var(--bw) solid var(--line); background: var(--nested); font: 700 18px var(--font-read); color: var(--muted); }
 .dialog.rq-dlg .rq-face img { width: 100%; height: 100%; object-fit: cover; }
 .dialog.rq-dlg .rq-cast b { font-size: 13.5px; line-height: 1.25; }
 .dialog.rq-dlg .rq-cast small { font-size: 12.5px; color: var(--muted); line-height: 1.25; }
@@ -358,7 +368,7 @@
 .dialog.rq-dlg .rq-step2 .head { min-width: 0; }
 .dialog.rq-dlg .rq-step2 .head > div { min-width: 0; }
 .dialog.rq-dlg .rq-profile { color: var(--muted); font-size: 12.5px; }
-.dialog.rq-dlg .rq-stepno { margin: 0 0 2px; font: 400 12.5px var(--font-px); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.dialog.rq-dlg .rq-stepno { margin: 0 0 2px; font: 700 12.5px var(--font-read); letter-spacing: .01em; text-transform: uppercase; color: var(--accent); }
 .dialog.rq-dlg .rq-step2 h2:focus { outline: none; }
 .dialog.rq-dlg .rq-plain { display: flex; gap: 10px; align-items: center; margin: 20px 0 0; font-family: var(--font-read); font-size: 15px; color: var(--muted); }
 .dialog.rq-dlg .rq-plain svg { color: var(--accent); flex: none; }
@@ -424,7 +434,7 @@
 .dialog.rq-dlg .rq-phead > div { min-width: 0; }
 .dialog.rq-dlg .rq-phead h2 { margin: 0; }
 .dialog.rq-dlg .rq-phead h2:focus { outline: none; }
-.dialog.rq-dlg .rq-avatar { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; border: var(--bw) solid var(--line); background: var(--accent-soft); color: var(--accent); font: 700 22px var(--font-read); }
+.dialog.rq-dlg .rq-avatar { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 10px; border: var(--bw) solid var(--line); background: var(--accent-soft); color: var(--accent); font: 700 22px var(--font-read); }
 .dialog.rq-dlg .rq-pstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
 .dialog.rq-dlg .rq-pstat { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; border: var(--bw) solid var(--line); background: var(--nested); font-family: var(--font-read); }
 .dialog.rq-dlg .rq-pstat span { font-size: 13px; color: var(--muted); }
