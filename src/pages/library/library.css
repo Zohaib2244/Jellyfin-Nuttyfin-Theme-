@@ -12,7 +12,7 @@
 .lib .bot { display: flex; align-items: center; gap: 14px; padding: 8px 12px; margin-bottom: 14px; border-radius: var(--r-tile); border: var(--bw) solid var(--line); background: var(--panel); }
 .lib .bot .say { flex: 1; min-width: 0; margin: 0; font-family: var(--font-read); font-size: 16px; line-height: 1.4; }
 .lib .bot .say b { color: var(--accent); }
-.lib .bot .say small { display: block; font-family: var(--font-px); font-size: 12.5px; letter-spacing: .05em; color: var(--dim); }
+.lib .bot .say small { display: block; font-family: var(--font-read); font-weight: 700; font-size: 12.5px; letter-spacing: .01em; color: var(--dim); }
 .lib .bot .say .ln { display: block; }
 .lib .bot .say .ln.swap { animation: lib-lnin var(--d-large) var(--ease-out) both; }
 @keyframes lib-lnin { from { opacity: 0; transform: translateY(6px); } }
@@ -24,7 +24,7 @@
 .lib .desk[hidden] { display: none; }
 .lib .chan, .lib-sheet .chan { flex: 1 1 auto; min-width: 0; border: 0; margin: 0; padding: 0; }
 .lib .chan.wide { flex-basis: 560px; }
-.lib .chan legend, .lib-sheet .chan legend { display: flex; align-items: center; gap: 6px; padding: 0 0 8px; font-family: var(--font-px); font-size: 13.5px; letter-spacing: .06em; color: var(--muted); }
+.lib .chan legend, .lib-sheet .chan legend { display: flex; align-items: center; gap: 6px; padding: 0 0 8px; font-family: var(--font-read); font-weight: 700; font-size: 13.5px; letter-spacing: .01em; color: var(--muted); }
 .lib .chan legend svg, .lib-sheet .chan legend svg { width: 16px; height: 16px; color: var(--accent); }
 .lib .chan legend .one, .lib-sheet .chan legend .one { font-family: var(--font-read); font-size: 12px; color: var(--dim); letter-spacing: 0; }
 .lib .keys, .lib-sheet .keys { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -49,7 +49,7 @@
 .lib .actv .clear { border-style: dashed; border-color: var(--line); background: none; padding: 0 12px; color: var(--muted); }
 .lib .actv .none { font-family: var(--font-read); color: var(--dim); font-size: 14px; align-self: center; }
 .lib .ctlrow { display: flex; gap: 10px; align-items: center; margin-left: auto; }
-.lib .ctlrow .lbl { font-family: var(--font-px); font-size: 12.5px; letter-spacing: .06em; color: var(--dim); }
+.lib .ctlrow .lbl { font-family: var(--font-read); font-weight: 700; font-size: 12.5px; letter-spacing: .01em; color: var(--dim); }
 .lib .order > button { padding: 0 10px; font-size: 13.5px; }
 .lib .views > button { width: 44px; padding: 0; }
 .lib .filterbtn { display: none; }
@@ -230,7 +230,7 @@
 .lib-sheet .sheetbody .key { white-space: normal; }
 .lib-sheet .sheetfoot { display: flex; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: var(--bw) solid var(--line); }
 .lib-sheet .sheetfoot .btn { flex: 1; }
-.lib-sheet .sgrp h3 { margin: 0 0 8px; font-family: var(--font-px); font-weight: 400; font-size: 13.5px; letter-spacing: .06em; color: var(--muted); }
+.lib-sheet .sgrp h3 { margin: 0 0 8px; font-family: var(--font-read); font-weight: 400; font-size: 13.5px; letter-spacing: .01em; color: var(--muted); }
 .lib-sheet .seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: calc(var(--r-ctl) + 4px); border: var(--bw) solid var(--line); background: var(--nested); }
 .lib-sheet .seg button { flex: 1 1 auto; }
 .lib-sheet .grab { margin-top: 8px; }

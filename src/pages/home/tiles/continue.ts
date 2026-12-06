@@ -9,7 +9,7 @@ import { loadInto, skRows, skStrip, tileHead, type TileDef } from '../tile';
 import type { CollectionProgress, LeavingSoon } from '../../../api/types';
 
 export const onTheGoTile: TileDef = {
-  id: 'onthego', tab: 'continue', title: 'Continue watching', icon: 'clock', place: [1, 1, 12, 3], minH: 0,
+  id: 'onthego', tab: 'continue', title: 'Continue watching', icon: 'clock', place: [1, 1, 12, 4], minH: 0,
   mount(host, ctx) {
     loadInto<WatchRow[]>(host, ctx, {
       head: tileHead('onthego', 'clock', 'Continue watching'),
@@ -21,14 +21,11 @@ export const onTheGoTile: TileDef = {
       },
       render(rows) {
         if (!rows.length) return null;
-        const going = rows.filter(r => r.kind === 'resume').length;
-        // one honest total first, then what it is made of
-        const upNext = rows.length - going;
-        const count = going && upNext ? `${rows.length} to pick up: ${going} half-watched, ${upNext} up next` : going ? `${going} half-watched` : `${rows.length} up next`;
-        return html`${tileHead('onthego', 'clock', 'Continue watching', { count, arrows: rows.length > 4 })}
-          <div class="hstrip">${rows.map((r, i) => html`<a class="og" href="#${playPath(r.item)}" aria-label="${r.kind === 'resume' ? 'Resume' : 'Play'} ${r.title}, ${r.sub}${r.percent ? `, ${r.percent}% watched` : ''}${leftText(r) ? `, ${leftText(r)}` : ''}">
-            <span class="ogart ph" ${ph(r.item.id, r.title)}>${img(thumbUrl(r.item, 480))}${i === 0 ? html`<span class="first">Up first</span>` : r.kind === 'next' ? html`<span class="first next">Next</span>` : ''}<span class="pl">${icon('play')}</span>${r.percent != null ? html`<span class="bar"><i style="width:${r.percent}%"></i></span>` : ''}</span>
-            <span><b>${r.title}</b><small>${leftText(r) ? html`<em>${leftText(r)}</em> · ` : ''}${r.sub}</small></span></a>`)}</div>`;
+        // proper 2:3 posters (an episode shows its show's poster), no count line (owner 6 Dec)
+        return html`${tileHead('onthego', 'clock', 'Continue watching', { arrows: rows.length > 4 })}
+          <div class="hstrip ogp">${rows.map((r, i) => html`<a class="og" href="#${playPath(r.item)}" aria-label="${r.kind === 'resume' ? 'Resume' : 'Play'} ${r.title}, ${r.sub}${r.percent ? `, ${r.percent}% watched` : ''}${leftText(r) ? `, ${leftText(r)}` : ''}">
+            <span class="ogart ph" ${ph(r.item.id, r.title)}>${img(posterUrl(r.item, 360) ?? thumbUrl(r.item, 480))}${i === 0 ? html`<span class="first">Up first</span>` : r.kind === 'next' ? html`<span class="first next">Next</span>` : ''}<span class="pl">${icon('play')}</span>${r.percent != null ? html`<span class="bar"><i style="width:${r.percent}%"></i></span>` : ''}</span>
+            <span class="ogt"><b>${r.title}</b><small>${leftText(r) ? html`<em>${leftText(r)}</em> · ` : ''}${r.sub}</small></span></a>`)}</div>`;
       },
       empty: html`<p class="quiet">Nothing half-watched and no shows waiting. Pick something in Explore and it will land here.</p>`,
     });
@@ -36,7 +33,7 @@ export const onTheGoTile: TileDef = {
 };
 
 export const finishTile: TileDef = {
-  id: 'finish', tab: 'continue', title: 'Finish the season', icon: 'flag', place: [1, 4, 6, 5], minH: 0,
+  id: 'finish', tab: 'continue', title: 'Finish the season', icon: 'flag', place: [1, 5, 6, 7], minH: 0,
   mount(host, ctx) {
     loadInto<SeasonProgress[]>(host, ctx, {
       head: tileHead('finish', 'flag', 'Finish the season'),
@@ -63,7 +60,7 @@ export const finishTile: TileDef = {
 };
 
 export const setsTile: TileDef = {
-  id: 'sets', tab: 'continue', title: 'Finish a collection', icon: 'layers', place: [7, 4, 6, 5], minH: 0,
+  id: 'sets', tab: 'continue', title: 'Finish a collection', icon: 'layers', place: [7, 5, 6, 7], minH: 0,
   mount(host, ctx) {
     loadInto<CollectionProgress[]>(host, ctx, {
       head: tileHead('sets', 'layers', 'Finish a collection'),
@@ -78,7 +75,7 @@ export const setsTile: TileDef = {
     return html`<div class="set">
             <h3><span>${s.name}</span><small>${s.seen} of ${s.total} seen</small></h3>
             <div class="strip5">${s.items.map(i => html`<a class="sp ph ${i.played ? 'seen' : 'unseen'} ${i.id === s.nextId ? 'nextup' : ''}" ${ph(i.id, i.name)} href="#${detailsPath(i)}" aria-label="${i.name}${i.played ? ', seen' : i.id === s.nextId ? ', next to watch' : ''}">${img(posterUrl(i, 200))}</a>`)}</div>
-            <div class="setnx">${next ? html`<small>Up next</small><b>${next.name}</b><a class="minibtn go" href="#${playPath(next)}">${icon('play')}Play</a>` : html`<small>All watched</small>`}</div>
+            <div class="setnx">${next ? html`<small>Up next</small><b>${next.name}</b><a class="minibtn go" href="#${playPath(next)}" aria-label="Play ${next.name}">${icon('play')}Play</a>` : html`<small>All watched</small>`}</div>
           </div>`;
   })}</div>`;
       },
@@ -89,7 +86,7 @@ export const setsTile: TileDef = {
 
 /** Only exists when the server knows something is leaving: the tile stays hidden otherwise. */
 export const leavingTile: TileDef = {
-  id: 'leaving', tab: 'continue', title: 'Leaving soon', icon: 'hourglass', place: [1, 9, 12, 2], minH: 0,
+  id: 'leaving', tab: 'continue', title: 'Leaving soon', icon: 'hourglass', place: [1, 12, 12, 2], minH: 0,
   mount(host, ctx) {
     const section = host.closest<HTMLElement>('.tile');
     if (section) section.dataset.absent = '';

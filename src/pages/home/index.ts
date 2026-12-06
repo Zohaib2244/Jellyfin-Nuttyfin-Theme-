@@ -104,6 +104,8 @@ const page: Page = {
     let token = 0;
     function select(next: HomeTab, o: { focus?: boolean; fromTabs?: boolean; replaceUrl?: boolean } = {}): void {
       if (next === tab) { if (o.focus) document.getElementById(`tab-${next}`)?.focus(); return; }
+      const order = TABS.map(t => t.id);
+      board.dataset.dir = order.indexOf(next) < order.indexOf(tab) ? 'l' : 'r';
       tab = next;
       document.body.dataset.homeTab = next;
       const my = ++token;
@@ -134,7 +136,10 @@ const page: Page = {
         }
         if (board.getBoundingClientRect().top < 0) board.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
       };
-      swap();
+      // the old tiles step out first (130ms), then the new tab deals in
+      if (reduced() || !board.querySelector('.tile:not([hidden])')) { swap(); return; }
+      board.classList.add('tab-out');
+      setTimeout(swap, 130);
     }
 
     pc.shell.setTabs({
