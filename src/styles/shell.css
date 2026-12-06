@@ -41,7 +41,7 @@ body { padding-left: var(--rail-w); }
 .toptabs .section-nav [role="tab"] { min-height: var(--top-h); }
 .toptabs .section-nav [role="tab"]:first-child { margin-left: -12px; }
 .section-nav .tab-n { font-family: var(--font-mono); font-weight: 400; font-size: 12px; color: var(--num); }
-.tab-ind { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; border-radius: 3px 3px 0 0; background: var(--accent); pointer-events: none; transition: transform var(--d-med) var(--ease-out), width var(--d-med) var(--ease-out); }
+.tab-ind { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; border-radius: 3px 3px 0 0; background: var(--accent); pointer-events: none; transition: transform 220ms var(--ease-out), width 220ms var(--ease-out); }
 
 /* the one search */
 .tsearch { position: relative; display: flex; align-items: center; width: 320px; flex: none; }
@@ -75,12 +75,19 @@ body { padding-left: var(--rail-w); }
 :root[data-eff="light"] .themesw .sun { display: block; }
 :root[data-eff="light"] .themesw .moon { display: none; }
 
-/* avatar */
-.pic { display: grid; place-items: center; border-radius: 50%; background: linear-gradient(140deg, var(--c1, var(--pc1)), var(--c2, var(--pc2))); color: var(--ink, #13100c); font-family: var(--font-px); flex: none; position: relative; overflow: hidden; }
+/* avatar: a squared tile with pixel-stepped corners (clip-path), framed by a 2px pixel outline that follows the steps
+   (four hard drop-shadows on the wrapper). Owner 6 Dec: "circle profile icon I don't like, make it square, pixelated". */
+.pic-f { --ring: color-mix(in srgb, var(--accent) 70%, var(--line)); display: inline-grid; place-items: center; flex: none; filter: drop-shadow(2px 0 0 var(--ring)) drop-shadow(-2px 0 0 var(--ring)) drop-shadow(0 2px 0 var(--ring)) drop-shadow(0 -2px 0 var(--ring)); }
+.pic { --n: 4px; display: grid; place-items: center; border-radius: 0; background: linear-gradient(140deg, var(--c1, var(--pc1)), var(--c2, var(--pc2))); color: var(--ink, #13100c); font-family: var(--font-px); flex: none; position: relative; overflow: hidden;
+  clip-path: polygon(0 calc(var(--n) * 2), var(--n) calc(var(--n) * 2), var(--n) var(--n), calc(var(--n) * 2) var(--n), calc(var(--n) * 2) 0,
+    calc(100% - var(--n) * 2) 0, calc(100% - var(--n) * 2) var(--n), calc(100% - var(--n)) var(--n), calc(100% - var(--n)) calc(var(--n) * 2), 100% calc(var(--n) * 2),
+    100% calc(100% - var(--n) * 2), calc(100% - var(--n)) calc(100% - var(--n) * 2), calc(100% - var(--n)) calc(100% - var(--n)), calc(100% - var(--n) * 2) calc(100% - var(--n)), calc(100% - var(--n) * 2) 100%,
+    calc(var(--n) * 2) 100%, calc(var(--n) * 2) calc(100% - var(--n)), var(--n) calc(100% - var(--n)), var(--n) calc(100% - var(--n) * 2), 0 calc(100% - var(--n) * 2)); }
 .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.avatar { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0; cursor: pointer; background: none; }
-.avatar .pic { width: 40px; height: 40px; font-size: 18px; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px color-mix(in srgb, var(--accent) 70%, var(--line)); margin: 0; transition: box-shadow var(--d-micro) var(--ease); }
-.avatar:hover .pic, .avatar[aria-expanded="true"] .pic { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
+.avatar { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 6px; border: 0; cursor: pointer; background: none; }
+.avatar .pic { --n: 3px; width: 38px; height: 38px; font-size: 18px; margin: 0; }
+.avatar .pic-f { transition: transform var(--d-micro) var(--ease); }
+.avatar:hover .pic-f, .avatar[aria-expanded="true"] .pic-f { --ring: var(--accent); }
 .avatar:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .avatar .nm { display: flex; flex-direction: column; line-height: 1.05; text-align: left; }
 .avatar .nm small { font-family: var(--font-mono); font-weight: 400; font-size: 12px; color: var(--num); }
@@ -91,10 +98,11 @@ body { padding-left: var(--rail-w); }
 .pop[data-more]::after { content: ''; display: block; position: sticky; bottom: 0; height: 36px; margin: -36px -14px 0; background: linear-gradient(180deg, transparent, var(--panel)); pointer-events: none; }
 @keyframes popin { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
 .pm-me { display: flex; align-items: center; gap: 12px; padding: 4px 4px 14px; }
-.pm-me .pic { width: 52px; height: 52px; font-size: 22px; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--c1, var(--pc1)); }
+.pm-me .pic { --n: 4px; width: 52px; height: 52px; font-size: 22px; }
+.pm-me .pic-f { --ring: var(--accent); }
 .pm-me b { display: block; font-family: var(--font-read); font-size: 18px; line-height: 1.15; }
 .pm-me small { display: block; font-size: 13px; color: var(--muted); }
-.pm-h { margin: 14px 4px 8px; font-family: var(--font-px); font-size: 13px; letter-spacing: .06em; color: var(--muted); font-weight: 400; }
+.pm-h { margin: 14px 4px 8px; font-family: var(--font-read); font-size: 13px; letter-spacing: .01em; color: var(--muted); font-weight: 400; }
 .pm-out { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin-top: 12px; padding: 4px 12px; border: var(--bw) solid var(--line); border-radius: 8px; background: var(--nested); cursor: pointer; font-size: 15px; text-align: left; }
 .pm-out:hover { border-color: var(--accent); }
 .pm-out svg { color: var(--accent); }
@@ -174,11 +182,16 @@ body[data-shell="none"] main { max-width: none; padding: 0; }
 
 .nav button.ni { background: none; font-family: var(--font-read); cursor: pointer; }
 
-/* ── Rail clock (desktop only) ── */
-.rclock { margin: auto 0 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; font-family: var(--font-read); color: var(--muted); font-size: 12px; line-height: 1.2; }
-.rclock b { font-family: var(--font-px); font-weight: 400; font-size: 17px; letter-spacing: .02em; color: var(--text); }
-.rclock b small { font-size: 12px; margin-left: 2px; color: var(--muted); }
+/* ── Rail clock (desktop only): time in pixel digits, AM/PM under it, then a tear-off calendar tile ── */
+.rclock { margin: auto 0 4px; display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; font-family: var(--font-read); color: var(--muted); line-height: 1; }
+.rclock .rc-t { font-family: var(--font-px); font-weight: 400; font-size: 18px; letter-spacing: 0; color: var(--text); }
+.rclock .rc-ap { margin-top: 4px; padding: 2px 5px; border-radius: 4px; background: var(--raise); font: 700 10px var(--font-read); letter-spacing: .08em; color: var(--muted); }
+.rclock .rc-cal { display: flex; flex-direction: column; align-items: center; width: 46px; margin-top: 10px; overflow: hidden; border: var(--bw) solid var(--line); border-radius: 8px; background: var(--nested); }
+.rclock .rc-cal i { display: block; width: 100%; padding: 3px 0 2px; background: var(--accent); color: var(--accent-ink); font: 700 10px var(--font-read); font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
+.rclock .rc-cal b { display: block; padding-top: 4px; font-family: var(--font-px); font-weight: 400; font-size: 20px; color: var(--text); }
+.rclock .rc-cal small { display: block; padding: 2px 0 5px; font: 700 10px var(--font-read); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 @media (max-width: 760px), (max-height: 500px) { .rclock { display: none; } }
+@media (max-height: 640px) { .rclock .rc-cal { display: none; } }
 
 /* ── Account menu: settings links ── */
 .pm-links { display: flex; flex-direction: column; gap: 2px; }
@@ -220,9 +233,6 @@ body[data-shell="none"] main { max-width: none; padding: 0; }
   .nav .ni[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border: 0; }
   .nav .ni .badge { top: 2px; right: 0; font-size: 12px; min-width: 18px; text-align: center; box-shadow: 0 0 0 2px var(--panel); }
   .nav .ni[aria-current="page"] .badge { background: var(--text); color: var(--bg); }
-  .rclock { margin: auto 0 2px; }
-  .rclock b { font-size: 15px; }
-  .rclock span { font-size: 12px; }
 }
 
 /* ── Account menu: main list → Appearance / Settings pages ── */

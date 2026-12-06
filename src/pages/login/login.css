@@ -99,3 +99,21 @@
   .lg-card #lgForm > .lg-remember { margin-top: 6px; }
   .lg-notice { margin-top: 8px; }
 }
+
+/* ── hand-over to the app (owner 6 Dec: "make it a proper transition") ──
+   1. the form card lifts and shrinks away, the words slide left, the brand floats up
+   2. the poster wall pulls back and fades into the page colour
+   then the router swaps in the app, whose rail and top bar slide in (shell.css, body.shell-enter). */
+@media (prefers-reduced-motion: no-preference) {
+  .lg.lg-out .lg-card { animation: lg-card-out 380ms var(--ease-in) both; }
+  .lg.lg-out .lg-copy { animation: lg-copy-out 340ms var(--ease-in) 40ms both; }
+  .lg.lg-out .lg-brand { animation: lg-brand-out 320ms var(--ease-in) 60ms both; }
+  .lg.lg-out .lg-art { animation: lg-art-out 460ms var(--ease-in) both; }
+  .lg.lg-out .lg-shade { animation: lg-shade-out 460ms var(--ease-in) both; }
+  .lg.lg-out .lg-go { background: var(--ok, #7ccf8c); transition: background-color 160ms; }
+}
+@keyframes lg-card-out { 30% { transform: scale(1.02); opacity: 1; } to { transform: translateY(-24px) scale(.92); opacity: 0; } }
+@keyframes lg-copy-out { to { transform: translateX(-40px); opacity: 0; } }
+@keyframes lg-brand-out { to { transform: translateY(-16px); opacity: 0; } }
+@keyframes lg-art-out { to { transform: rotate(-10deg) scale(.86); opacity: 0; } }
+@keyframes lg-shade-out { to { opacity: 1; background: var(--lg-bg); } }

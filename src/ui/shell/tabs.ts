@@ -42,14 +42,28 @@ export function renderTabs(slot: HTMLElement, spec: TabsSpec): TabsController {
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
       if (on) {
-        ind.style.width = `${b.offsetWidth}px`;
-        ind.style.transform = `translateX(${b.offsetLeft}px)`;
+        const to = { x: b.offsetLeft, w: b.offsetWidth };
+        // a tab change "inchworms": the line first stretches to cover both tabs, then lets go of the old one
+        const fromX = parseFloat(ind.dataset.x ?? ''), fromW = parseFloat(ind.dataset.w ?? '');
+        clearTimeout(worm);
+        if (scroll && Number.isFinite(fromX) && fromX !== to.x && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const l = Math.min(fromX, to.x), r = Math.max(fromX + fromW, to.x + to.w);
+          ind.style.width = `${r - l}px`;
+          ind.style.transform = `translateX(${l}px)`;
+          worm = window.setTimeout(() => { ind.style.width = `${to.w}px`; ind.style.transform = `translateX(${to.x}px)`; }, 170);
+        } else {
+          ind.style.width = `${to.w}px`;
+          ind.style.transform = `translateX(${to.x}px)`;
+        }
+        ind.dataset.x = String(to.x);
+        ind.dataset.w = String(to.w);
         if (scroll) reveal(b, true);
       }
     }
     paintEdges();
   };
 
+  let worm = 0;
   let selected = spec.selected;
   paint(selected, false);
   // a deep link or reload lands with the selected tab in view, not half off the screen
@@ -93,6 +107,6 @@ export function renderTabs(slot: HTMLElement, spec: TabsSpec): TabsController {
 
   return {
     select(id) { selected = id; paint(id, true); },
-    destroy() { ro.disconnect(); },
+    destroy() { ro.disconnect(); clearTimeout(worm); },
   };
 }

@@ -97,7 +97,10 @@ export function mountShell({ backend, navigate }: ShellOptions): Shell {
     const d = new Date();
     const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const m = /^(.*?)\s?([ap]\.?m\.?)$/i.exec(t);
-    rclock.innerHTML = `<b>${esc(m ? m[1] ?? t : t)}${m ? `<small>${esc(m[2] ?? '')}</small>` : ''}</b><span>${esc(d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }))}</span>`;
+    // a little stack that fits the slim rail: the time in pixel digits, am/pm under it, then a tear-off calendar tile
+    const part = (o: Intl.DateTimeFormatOptions): string => esc(d.toLocaleDateString('en-GB', o));
+    rclock.innerHTML = `<b class="rc-t">${esc(m ? m[1] ?? t : t)}</b>${m ? `<span class="rc-ap">${esc((m[2] ?? '').replace(/\./g, '').toUpperCase())}</span>` : ''}`
+      + `<span class="rc-cal"><i>${part({ month: 'short' })}</i><b>${part({ day: 'numeric' })}</b><small>${part({ weekday: 'short' })}</small></span>`;
     rclock.setAttribute('aria-label', d.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }));
   };
   paintClock();
@@ -145,6 +148,9 @@ export function mountShell({ backend, navigate }: ShellOptions): Shell {
     target.scrollIntoView({ block: 'start' });
   });
 
+  let enterTimer = 0;
+  let lastChrome = '';
+
   /* tabs slot */
   let tabs: TabsController | null = null;
   const setTabs = (spec: TabsSpec | null) => {
@@ -189,7 +195,18 @@ export function mountShell({ backend, navigate }: ShellOptions): Shell {
         if (a.dataset.nav === key) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       }
     },
-    setChrome(mode) { body.dataset.shell = mode; },
+    setChrome(mode) {
+      // coming from a full-screen page (sign-in, the player) or the very first paint: the rail and top bar slide in once
+      if (mode === 'full' && lastChrome !== 'full') {
+        body.classList.remove('shell-enter');
+        void body.offsetWidth;
+        body.classList.add('shell-enter');
+        clearTimeout(enterTimer);
+        enterTimer = window.setTimeout(() => body.classList.remove('shell-enter'), 900);
+      }
+      lastChrome = mode;
+      body.dataset.shell = mode;
+    },
     resetSlots() { setTabs(null); search.close(); account.close(); },
     setUser(u) {
       if (currentUser && (!u || u.id !== currentUser.id)) void import('../../pages/home/nutbot/launcher').then(m => m.closeNutBot());

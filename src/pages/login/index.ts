@@ -76,7 +76,11 @@ const page: Page = {
     const finish = (name: string) => {
       if (remember.checked) store.set('lastUser', name); else store.remove('lastUser');
       pass.value = '';
-      ctx.router.navigate(destination, { replace: true });
+      // a proper hand-over: the sign-in page steps out (card lifts away, the poster wall pulls back), then the app
+      // slides in (shell.ts setChrome adds body.shell-enter). Reduced motion goes straight there.
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ctx.router.navigate(destination, { replace: true }); return; }
+      root.classList.add('lg-out');
+      setTimeout(() => ctx.router.navigate(destination, { replace: true }), 460);
     };
 
     /* username + password */

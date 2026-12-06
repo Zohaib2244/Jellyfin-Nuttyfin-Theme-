@@ -126,3 +126,45 @@ html.theme-switching, html.theme-switching *, html.theme-switching *::before, ht
   img[data-img] { opacity: 1 !important; transition: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ── 8. The app arriving (after sign-in, back from the player, first paint): the rail slides in from the left,
+      its items follow one by one, the top bar drops in, the page rises a beat later. One-shot (body.shell-enter, shell.ts). ── */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes m-rail-in { from { opacity: 0; transform: translateX(-28px); } }
+  @keyframes m-top-in { from { opacity: 0; transform: translateY(-18px); } }
+  @keyframes m-item-in { from { opacity: 0; transform: scale(.6); } }
+  @keyframes m-view-in { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+  body.shell-enter .rail { animation: m-rail-in 420ms var(--ease-out) both; }
+  body.shell-enter .rail .rbrand, body.shell-enter .rail .ni, body.shell-enter .rail .rclock { animation: m-item-in 360ms var(--ease-out) backwards; }
+  body.shell-enter .rail .rbrand { animation-delay: 120ms; }
+  body.shell-enter .rail .ni:nth-of-type(1) { animation-delay: 170ms; }
+  body.shell-enter .rail .ni:nth-of-type(2) { animation-delay: 210ms; }
+  body.shell-enter .rail .ni:nth-of-type(3) { animation-delay: 250ms; }
+  body.shell-enter .rail .ni:nth-of-type(4) { animation-delay: 290ms; }
+  body.shell-enter .rail .rclock { animation-delay: 330ms; }
+  body.shell-enter .top { animation: m-top-in 380ms var(--ease-out) 80ms backwards; }
+  body.shell-enter #view { animation: m-view-in 460ms var(--ease-out) 160ms backwards; }
+  body.shell-enter .nav-ind { animation: m-fade 300ms var(--ease-out) 240ms backwards; }
+  @keyframes m-bar-in { from { opacity: 0; transform: translateY(24px); } }
+  @media (max-width: 760px) { body.shell-enter .rail { animation-name: m-bar-in; } }
+}
+
+/* ── 9. Account menu: rows arrive one by one when it opens; sub-pages slide sideways like a phone settings screen ── */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes m-pm-fwd { from { opacity: 0; transform: translateX(36px); } }
+  @keyframes m-pm-back { from { opacity: 0; transform: translateX(-36px); } }
+  @keyframes m-pm-row { from { opacity: 0; transform: translateX(14px); } }
+  .pop .pm-view[data-in="fwd"] { animation: m-pm-fwd 260ms var(--ease-out) both; }
+  .pop .pm-view[data-in="back"] { animation: m-pm-back 260ms var(--ease-out) both; }
+  .pop .pm-view[data-in] > * { animation: m-pm-row 300ms var(--ease-out) backwards; }
+  .pop .pm-view[data-in] > :nth-child(2) { animation-delay: 30ms; } .pop .pm-view[data-in] > :nth-child(3) { animation-delay: 60ms; }
+  .pop .pm-view[data-in] > :nth-child(4) { animation-delay: 90ms; } .pop .pm-view[data-in] > :nth-child(n+5) { animation-delay: 120ms; }
+  .pop .pm-me, .pop .pm-main > *, .pop .pm-out { animation: m-pm-row 320ms var(--ease-out) backwards; }
+  .pop .pm-me { animation-delay: 40ms; }
+  .pop .pm-main > :nth-child(1) { animation-delay: 80ms; } .pop .pm-main > :nth-child(2) { animation-delay: 115ms; }
+  .pop .pm-main > :nth-child(3) { animation-delay: 150ms; } .pop .pm-out { animation-delay: 185ms; }
+  .pop .pm-main button > svg:last-child { transition: transform var(--d-small) var(--ease-out); }
+  .pop .pm-main button:hover > svg:last-child { transform: translateX(3px); }
+  .pop .pm-sub .iconbtn svg { transition: transform var(--d-small) var(--ease-out); }
+  .pop .pm-sub .iconbtn:hover svg { transform: translateX(-3px); }
+}

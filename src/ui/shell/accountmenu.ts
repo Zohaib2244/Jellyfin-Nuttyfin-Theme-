@@ -45,10 +45,11 @@ const SETTINGS: readonly SettingLink[] = [
 export const initialOf = (name: string): string => (name.trim()[0] ?? '?').toUpperCase();
 export const roleOf = (u: User): string => (u.isAdmin ? 'Owner' : 'Member');
 
-/** The avatar circle contents (photo when the account has one, otherwise the first letter). */
+/** The avatar tile contents (photo when the account has one, otherwise the first letter). */
 export function picMarkup(u: User): string {
   const img = u.avatarTag ? `<img src="${esc(userImageUrl(u.id, u.avatarTag))}" alt="">` : '';
-  return `<span class="pic" aria-hidden="true">${esc(initialOf(u.name))}${img}</span>`;
+  // a squared, pixel-notched tile in a stepped pixel frame (owner 6 Dec: no circles), see .pic-f in shell.css
+  return `<span class="pic-f" aria-hidden="true"><span class="pic">${esc(initialOf(u.name))}${img}</span></span>`;
 }
 
 export interface AccountMenu {
@@ -167,7 +168,11 @@ export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => vo
       if (go && menu) {
         const to = go.dataset.go ?? 'main';
         const from = menu.querySelector<HTMLElement>('.pm-view:not([hidden])')?.dataset.view;
-        for (const v of menu.querySelectorAll<HTMLElement>('.pm-view')) v.hidden = v.dataset.view !== to;
+        for (const v of menu.querySelectorAll<HTMLElement>('.pm-view')) {
+          v.hidden = v.dataset.view !== to;
+          // sub-pages slide in from the right, going back slides the list in from the left (motion.css, .pm-view[data-in])
+          if (!v.hidden) { delete v.dataset.in; void v.offsetWidth; v.dataset.in = to === 'main' ? 'back' : 'fwd'; }
+        }
         // focus: into the panel, or back onto the row you came from
         (to === 'main' ? menu.querySelector<HTMLElement>(`[data-go="${from}"]`) : menu.querySelector<HTMLElement>(`[data-view="${to}"] [data-go="main"]`))?.focus();
         return;
