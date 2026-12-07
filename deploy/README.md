@@ -20,7 +20,7 @@ What ends up running: Caddy serves the built app from disk and proxies three pat
 `/jf/*` to Jellyfin :8096, `/seerr/*` to Seerr :5055, `/nutfin-api/*` to the helper on the host :8120.
 The helper is optional: without it the app works and simply hides NutBot's remote brain, the real On TV calendar and the smart Remove options.
 
-Run the commands from the repo checkout (`~/dev/nutfin` or a worktree of it) unless a step says otherwise.
+Run the commands from the repo checkout (`~/dev/nuttyfin` or a worktree of it) unless a step says otherwise.
 
 ## 0. Before you start (2 minutes)
 - Nobody is mid-playback or mid-upload: step 5 recreates the Caddy container, which drops every site for a second or two (see "Avoiding that" in step 5).
@@ -94,7 +94,7 @@ sudo sed -i 's|      - ./config:/config|      - ./config:/config\n      - /opt/d
 grep -n nuttyfin docker-compose.yml
 
 # 5b. the site block
-cat ~/dev/nutfin/deploy/Caddyfile.nuttyfin | sudo tee -a Caddyfile >/dev/null
+cat ~/dev/nuttyfin/deploy/Caddyfile.nuttyfin | sudo tee -a Caddyfile >/dev/null
 
 # 5c. check before you change anything live (the new volume is not mounted yet, so this only checks syntax)
 docker exec caddy caddy validate --config /etc/caddyfile --adapter caddyfile

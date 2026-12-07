@@ -16,7 +16,7 @@ Nuttyfin (owner only): account menu ◄── helper reads GitHub releases + /va
 Files in this folder: `nuttyfin-update.service`, `nuttyfin-update.path`, `helper-update.conf` (drop-in for the
 helper), `nuttyfin-update.env.example` (optional alerts). The script itself is `scripts/deploy.sh`.
 
-## Steps (run from ~/dev/nutfin)
+## Steps (run from ~/dev/nuttyfin)
 
 1. **State folder** (the helper writes requests, the updater writes state):
    ```bash

@@ -72,7 +72,7 @@ describe('releases', () => {
 describe('GET/POST /nutfin-api/update', () => {
   let dir: string;
   let root: string;
-  beforeEach(async () => { root = await mkdtemp(join(tmpdir(), 'nutfin-upd-')); dir = join(root, 'state'); await mkdir(dir); });
+  beforeEach(async () => { root = await mkdtemp(join(tmpdir(), 'nuttyfin-upd-')); dir = join(root, 'state'); await mkdir(dir); });
   afterEach(async () => { await rm(root, { recursive: true, force: true }); });
 
   const setup = (opts: { releases?: unknown; status?: number; env?: Record<string, string> } = {}): Rig & { gh: () => number } => {
