@@ -12,9 +12,9 @@ Deployed by explicit owner request, replacing the default page at the existing J
 - Helper credentials: `/etc/nuttyfin-helper.env` (root-owned, group-readable by the service user); secrets are not in Git.
 - Caddy: `/opt/docker/infra/caddy/Caddyfile`. Uses the existing `/data` mount; no Compose changes or container recreation.
 - Configuration backup: `/opt/docker/infra/caddy/data/nuttyfin/backups/20261116-194009-d19e2fe/Caddyfile`.
-- Applied routing: [Caddyfile.jellyfin](Caddyfile.jellyfin). It preserves raw Jellyfin endpoints for native clients, `/web/`, `/jf/*`, `/seerr/*` and `/nutfin-api/*`.
+- Applied routing: [Caddyfile.jellyfin](Caddyfile.jellyfin). It preserves raw Jellyfin endpoints for native clients, `/web/`, `/jf/*`, `/seerr/*` and `/nuttyfin-api/*`.
 - No DNS or Cloudflare tunnel changes were needed: the existing Jellyfin hostname routes were reused.
-- Real deletion remains disabled (`NUTFIN_ALLOW_DELETE=0`).
+- Real deletion remains disabled (`NUTTYFIN_ALLOW_DELETE=0`).
 
 ## Checks completed
 
@@ -68,7 +68,7 @@ Local commits `9eaa594`, `15c8b00` and `debbab9`. To go live, apply by hand:
 1. Frontend: build, copy `dist/` to a new timestamped release folder, repoint `current` (see "Updating").
 2. Helper: copy `helper/` to `/opt/nuttyfin/helper`, then `sudo systemctl restart nuttyfin-helper`.
 3. Person stats only: in Jellystat (http://jellystat.avns.nut or :8090) open Settings, API Keys, add a key, then add
-   `NUTFIN_JELLYSTAT_KEY=<key>` (and `NUTFIN_JELLYSTAT_URL=http://192.168.1.24:8090` if it differs) to `/etc/nuttyfin-helper.env`
+   `NUTTYFIN_JELLYSTAT_KEY=<key>` (and `NUTTYFIN_JELLYSTAT_URL=http://192.168.1.24:8090` if it differs) to `/etc/nuttyfin-helper.env`
    and restart the helper. Without the key everything else works and the "asked by" name stays plain text.
 4. Seerr: Moin, Adeel and Elaiha no longer auto-approve (permissions set to 32, default for new users set to 32).
 
@@ -82,7 +82,7 @@ Local commits `9eaa594`, `15c8b00` and `debbab9`. To go live, apply by hand:
   `http://nuttyfin.avns.nut, http://nuttyfin.avns.site { import nuttyfin_site }`. Backups of the Caddyfile, dnsmasq.conf
   and the tunnel config from before: ~/temp/archive/2026-12-01/*.before-nuttyfin*.
 - TV interface (src/tv/) deployed; it shows only in the Google TV app or with ?tv=1.
-- Helper: NUTFIN_FORGEJO_URL / NUTFIN_FORGEJO_TOKEN / NUTFIN_TV_REPO in /etc/nuttyfin-helper.env (TV app updates).
+- Helper: NUTTYFIN_FORGEJO_URL / NUTTYFIN_FORGEJO_TOKEN / NUTTYFIN_TV_REPO in /etc/nuttyfin-helper.env (TV app updates).
 
 ## 6 December 2026 release
 

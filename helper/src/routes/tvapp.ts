@@ -31,7 +31,7 @@ export function pickRelease(list: Release[]): TvRelease | null {
 }
 
 async function latest(ctx: Ctx): Promise<TvRelease> {
-  if (!ctx.cfg.forgejoToken) throw new HttpError(503, 'tv-updates-off', 'TV app updates are not set up on the helper (NUTFIN_FORGEJO_TOKEN)');
+  if (!ctx.cfg.forgejoToken) throw new HttpError(503, 'tv-updates-off', 'TV app updates are not set up on the helper (NUTTYFIN_FORGEJO_TOKEN)');
   const r = await ctx.cache.get('tv-releases', 120_000, () => upstreamJson<Release[]>(ctx.deps, 'forgejo', `${ctx.cfg.forgejoUrl}/api/v1/repos/${ctx.cfg.tvRepo}/releases?limit=10`, {
     headers: { Authorization: `token ${ctx.cfg.forgejoToken}` },
   }));

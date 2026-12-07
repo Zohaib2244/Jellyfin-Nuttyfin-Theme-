@@ -1,6 +1,6 @@
 /**
  * Radarr / Sonarr / qBittorrent calls for the smart delete. Reads are always allowed. EVERY write goes through
- * `assertWritable`, which refuses unless NUTFIN_ALLOW_DELETE=1, so a bug upstream of here still cannot delete anything.
+ * `assertWritable`, which refuses unless NUTTYFIN_ALLOW_DELETE=1, so a bug upstream of here still cannot delete anything.
  */
 import type { Config } from '../config.ts';
 import { assertWritable, HttpError, upstreamJson, type Ctx, type Deps } from '../core.ts';

@@ -23,7 +23,7 @@ function library(r: Rig): void {
     ] } }
     : undefined));
 }
-const say = (text: string, token = JF_MEMBER_TOKEN) => post('/nutfin-api/nutbot/chat', { messages: [{ role: 'user', text }], context: {} }, token);
+const say = (text: string, token = JF_MEMBER_TOKEN) => post('/nuttyfin-api/nutbot/chat', { messages: [{ role: 'user', text }], context: {} }, token);
 const ai = (obj: unknown): RunCli => async () => JSON.stringify({ result: typeof obj === 'string' ? obj : JSON.stringify(obj) });
 
 describe('POST /nutbot/chat', () => {
@@ -89,7 +89,7 @@ describe('POST /nutbot/chat', () => {
   });
 
   it('rate limit per person: 429 with Retry-After, other people unaffected', async () => {
-    const r = rig({ env: { NUTFIN_CHAT_PER_MIN: '3' } });
+    const r = rig({ env: { NUTTYFIN_CHAT_PER_MIN: '3' } });
     library(r);
     for (let i = 0; i < 3; i++) expect((await r.handle(say('hi'))).status).toBe(200);
     const blocked = await r.handle(say('hi'));
@@ -104,7 +104,7 @@ describe('POST /nutbot/chat', () => {
   it('validates the request body', async () => {
     const r = rig();
     library(r);
-    const bad = (body: unknown) => r.handle(post('/nutfin-api/nutbot/chat', body, JF_MEMBER_TOKEN));
+    const bad = (body: unknown) => r.handle(post('/nuttyfin-api/nutbot/chat', body, JF_MEMBER_TOKEN));
     expect((await bad({})).status).toBe(400);
     expect((await bad({ messages: [] })).status).toBe(400);
     expect((await bad({ messages: [{ role: 'system', text: 'x' }] })).status).toBe(400);
@@ -114,7 +114,7 @@ describe('POST /nutbot/chat', () => {
   });
 
   it('request ideas are dropped when Seerr has no key configured', async () => {
-    const r = rig({ env: { NUTFIN_SEERR_KEY: '' }, runCli: ai({ reply: 'Hm.', picks: [{ kind: 'request', title: 'Interstellar', year: 2014, mediaType: 'movie', why: 'x' }] }) });
+    const r = rig({ env: { NUTTYFIN_SEERR_KEY: '' }, runCli: ai({ reply: 'Hm.', picks: [{ kind: 'request', title: 'Interstellar', year: 2014, mediaType: 'movie', why: 'x' }] }) });
     library(r);
     expect((await r.handle(say('space'))).body).toEqual({ reply: 'Hm.', picks: [] });
   });
@@ -190,13 +190,13 @@ describe('how the CLI is started', () => {
     expect(run.timeoutMs).toBe(30_000);
   });
   it('codex: read-only sandbox, prompt on stdin', () => {
-    const run = buildInvocation(loadConfig({ NUTFIN_CLI: 'codex', NUTFIN_CLI_PATH: '/opt/codex' }), 'SYS', 'PROMPT', {});
+    const run = buildInvocation(loadConfig({ NUTTYFIN_CLI: 'codex', NUTTYFIN_CLI_PATH: '/opt/codex' }), 'SYS', 'PROMPT', {});
     expect(run.cmd).toBe('/opt/codex');
     expect(run.args).toEqual(expect.arrayContaining(['exec', '--sandbox', 'read-only']));
     expect(run.stdin).toContain('PROMPT');
   });
   it('the child never sees the helper\'s keys', () => {
-    const env = cliEnv({ PATH: '/bin', HOME: '/h', NUTFIN_SONARR_KEY: 'secret', NUTFIN_QBT_PASS: 'secret', ANTHROPIC_API_KEY: 'login', SOMETHING_ELSE: 'x', LANG: 'en' }, { cliConfigDir: '' });
+    const env = cliEnv({ PATH: '/bin', HOME: '/h', NUTTYFIN_SONARR_KEY: 'secret', NUTTYFIN_QBT_PASS: 'secret', ANTHROPIC_API_KEY: 'login', SOMETHING_ELSE: 'x', LANG: 'en' }, { cliConfigDir: '' });
     expect(env).toEqual({ PATH: '/bin', HOME: '/h', ANTHROPIC_API_KEY: 'login', LANG: 'en' });
     expect(cliEnv({}, { cliConfigDir: '/cfg' })['CLAUDE_CONFIG_DIR']).toBe('/cfg');
   });

@@ -31,7 +31,7 @@ PrivateDevices=yes
 ProtectSystem=strict
 ProtectHome=read-only
 # The claude CLI keeps its login and small caches here. If NutBot says "could not answer" and the journal shows a
-# permission error, this is the list to extend (or set NUTFIN_CLI_CONFIG_DIR to a folder you made for it).
+# permission error, this is the list to extend (or set NUTTYFIN_CLI_CONFIG_DIR to a folder you made for it).
 ReadWritePaths=/home/nutmag2469/.claude /home/nutmag2469/.cache /home/nutmag2469/.config
 ReadWritePaths=-/home/nutmag2469/.claude.json
 # In-app updates: request.json goes here, the updater's state.json is read from here (deploy/updater/SETUP.md).

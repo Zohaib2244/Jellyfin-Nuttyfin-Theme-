@@ -20,7 +20,7 @@ Commits (short names): **dlg** 4cb0c9c, **report** 22cd7a8, **details** ba1cc48,
 | D-31 show "On the server" tile | fixed (details): "10 episodes in 1 season on the server". |
 | D-32 runtime twice, pixel-font labels | fixed (details). Film runtime not repeated under Play; labels under 14px use the body font (also dialog labels, request sheet labels). |
 | D-33 Remove step 2 repeats "Are you sure?" | fixed (remove). Title "Delete X?", one warning line, no ellipses (also the menu items). |
-| D-35 console noise (trailer, poster 404) | fixed for the trailer `allowfullscreen` warning (details + sheet) and the poster 404 (no Jellyfin poster request while a row is still loading its TMDB poster). The `/nutfin-api/health` 502 is skipped, see below. |
+| D-35 console noise (trailer, poster 404) | fixed for the trailer `allowfullscreen` warning (details + sheet) and the poster 404 (no Jellyfin poster request while a row is still loading its TMDB poster). The `/nuttyfin-api/health` 502 is skipped, see below. |
 | D-37 Requests chips | fixed (list): empty chips dimmed, "Removed" pill no longer red. "FILM/SHOW" corner tags are kept (they help on mixed Discover rails). |
 | D-12 / D-13 light contrast, local parts | fixed locally (details, list): small mono text on Details and the status words on Discover tiles are mixed toward the text colour (`--num-ink`, `color-mix`), tag text 12px. Global accent/muted tokens are lane A's. |
 | D-10 NutBot button covers page content (Details "More like this", Requests) | fixed on my pages (pad): bottom padding on `.dt .wrap` and `.rq`. |
@@ -41,7 +41,7 @@ Commits (short names): **dlg** 4cb0c9c, **report** 22cd7a8, **details** ba1cc48,
 | P-13 Requests shows everyone while the badge is yours | fixed (list): admins start on their own requests (if any); `person=all` is the explicit Everyone. The badge number itself is lane A's. |
 
 ## Skipped
-- D-35 / P-14 `/nutfin-api/health` 502 on every load: the probe lives in `src/api/helper.ts`, outside both lanes; the request failing is the intended "helper is not deployed" signal. Suggest caching the failed probe in `sessionStorage` for a few minutes.
+- D-35 / P-14 `/nuttyfin-api/health` 502 on every load: the probe lives in `src/api/helper.ts`, outside both lanes; the request failing is the intended "helper is not deployed" signal. Suggest caching the failed probe in `sessionStorage` for a few minutes.
 - P-11 hero Play colour: in Light the Details banner is deliberately a forced-dark scope (artwork behind it), so it uses the dark accent. In dark both buttons are identical (`rgb(255,107,43)`).
 - D-12/D-13 global tokens (white on orange 3.3:1, tab counts, "ORDER" labels), D-38, U-22 rail/badge: lane A.
 

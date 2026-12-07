@@ -1,5 +1,5 @@
 /**
- * Client for the optional Nuttyfin helper service (helper/, served at /nutfin-api). Every method degrades silently:
+ * Client for the optional Nuttyfin helper service (helper/, served at /nuttyfin-api). Every method degrades silently:
  * when the service is not deployed `available()` is false, `calendar()` is [] and `chat()` rejects so the caller can
  * use its local brain. Sends the person's own Jellyfin token; the helper checks it with Jellyfin before doing anything.
  * Feature detection looks for JSON `{ ok: true }`: a static host answers unknown paths with index.html, which does not count.
@@ -11,7 +11,7 @@ import type {
 import { ApiError, createHttp, type Http } from './http';
 import { tabStore } from '../lib/storage';
 
-export const HELPER_BASE = '/nutfin-api';
+export const HELPER_BASE = '/nuttyfin-api';
 const RECHECK_MS = 60_000;
 /** When the helper did not answer, do not ask again for this long (across page loads in this tab): no red 502 line on every visit. */
 const DOWN_MS = 10 * 60_000;

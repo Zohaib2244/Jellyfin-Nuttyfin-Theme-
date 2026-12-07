@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NutFin Player</title>
+<title>Nuttyfin Player</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@400;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -391,7 +391,7 @@ legend{ padding:0; margin:0 0 8px; font-family:var(--font-px); font-size:12px; l
 </svg>
 
 <nav class="mock" aria-label="Mockup controls (not part of the app)">
-  <b>NutFin v5</b>
+  <b>Nuttyfin v5</b>
   <a href="home.html">Home</a>
   <a href="library.html">Library</a>
   <a href="whats-new.html">What's new</a>
@@ -611,7 +611,7 @@ function fromQuery(){
   }
   const dur = (ep ? ep.run : item.run) * 60;
   if (t==null && prog!=null){ const f = +prog > 1 ? +prog/100 : +prog; if (!isNaN(f)) t = f*dur; }
-  if (t==null){ const saved = store.get('nutfin5-player-pos', {})[(ep||item).id]; if (saved > 30 && saved < dur-60) t = saved; }
+  if (t==null){ const saved = store.get('nuttyfin5-player-pos', {})[(ep||item).id]; if (saved > 30 && saved < dur-60) t = saved; }
   return { item, ep, t: clamp(t||0, 0, dur-1) };
 }
 
@@ -644,7 +644,7 @@ function load({ item, ep, t }, opts={}){
   $('#ttl').innerHTML = item.kind==='series'
     ? `<span class="show">${esc(item.name)}</span><span class="ep"><span class="sx">S${item.season} · E${ep.n}</span> ${esc(ep.name)}</span>`
     : `<span class="show">${esc(item.name)}</span><span class="ep"><span class="sx">${item.year||''}${item.cert?' · '+esc(item.cert):''}</span></span>`;
-  document.title = item.kind==='series' ? `${item.name} · S${item.season} E${ep.n} ${ep.name} · NutFin` : `${item.name} · NutFin`;
+  document.title = item.kind==='series' ? `${item.name} · S${item.season} E${ep.n} ${ep.name} · Nuttyfin` : `${item.name} · Nuttyfin`;
   $('#nextBtn').hidden = !nextEp();
   scrub.setAttribute('aria-valuemax', Math.round(P.dur));
   $('#endcard').classList.remove('on');
@@ -674,7 +674,7 @@ function tick(now){
   paint();
   requestAnimationFrame(tick);
 }
-function savePos(){ const all = store.get('nutfin5-player-pos', {}); all[(P.ep||P.item).id] = Math.round(P.t); store.set('nutfin5-player-pos', all); }
+function savePos(){ const all = store.get('nuttyfin5-player-pos', {}); all[(P.ep||P.item).id] = Math.round(P.t); store.set('nuttyfin5-player-pos', all); }
 
 let lastScene = -1, lastCue = '';
 function sceneAt(t){ return Math.floor(t / SCENE) % LAYERS.length; }
@@ -951,12 +951,12 @@ function showResume(t){
   resumeT = setTimeout(()=>r.classList.remove('on'), 6000);
 }
 function showHintOnce(delay=1400){
-  if (TOUCHY.matches || store.get('nutfin5-player-hint', false)) return;
+  if (TOUCHY.matches || store.get('nuttyfin5-player-hint', false)) return;
   const h = $('#hint');
   h.innerHTML = `<span><kbd>Space</kbd>Pause</span><span class="dot" aria-hidden="true"></span><span><kbd>←</kbd><kbd>→</kbd>10 seconds</span><span class="dot" aria-hidden="true"></span><span><kbd>F</kbd>Full screen</span><span class="dot" aria-hidden="true"></span><span><kbd>C</kbd>Subtitles</span>`;
   setTimeout(()=>h.classList.add('on'), delay);
   setTimeout(()=>h.classList.remove('on'), delay + 6000);
-  store.set('nutfin5-player-hint', true);
+  store.set('nuttyfin5-player-hint', true);
 }
 
 /* ════════ Sheet ════════ */

@@ -1,4 +1,4 @@
-/** POST /nutfin-api/nutbot/chat: {messages, context} -> {reply, picks}. The brain is the claude/codex CLI (see nutbot/cli.ts). */
+/** POST /nuttyfin-api/nutbot/chat: {messages, context} -> {reply, picks}. The brain is the claude/codex CLI (see nutbot/cli.ts). */
 import { clean, CliError, HttpError, json, upstreamJson, type Ctx, type Res } from '../core.ts';
 import type { RateLimiter } from '../ratelimit.ts';
 import { libraryItems } from '../jellyfin.ts';

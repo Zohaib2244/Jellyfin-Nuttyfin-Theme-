@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#13100c">
 <title>Nuttyfin</title>
 <link rel="icon" type="image/svg+xml" href="/src/assets/nuttyfin.svg">
-<script>try{var d=document.documentElement,t=JSON.parse(localStorage.getItem('nutfin.theme')||'"auto"'),p=JSON.parse(localStorage.getItem('nutfin.palette')||'"ember"');if(t==='light'||t==='dark')d.dataset.theme=t;d.dataset.eff=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;if(p&&p!=='ember')d.dataset.palette=p}catch(e){}</script>
+<script>try{[localStorage,sessionStorage].forEach(function(s){for(var i=s.length-1;i>=0;i--){var k=s.key(i);if(k&&k.indexOf('nutfin.')===0){var n='nuttyfin.'+k.slice(7);if(s.getItem(n)==null)s.setItem(n,s.getItem(k));s.removeItem(k)}}})}catch(e){}
+try{var d=document.documentElement,t=JSON.parse(localStorage.getItem('nuttyfin.theme')||'"auto"'),p=JSON.parse(localStorage.getItem('nuttyfin.palette')||'"ember"');if(t==='light'||t==='dark')d.dataset.theme=t;d.dataset.eff=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;if(p&&p!=='ember')d.dataset.palette=p}catch(e){}</script>
 </head>
 <body data-bg="beam" data-shell="full">
 <noscript>Nuttyfin needs JavaScript.</noscript>

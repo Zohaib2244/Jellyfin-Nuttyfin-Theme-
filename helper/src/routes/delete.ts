@@ -2,7 +2,7 @@
  * Smart delete (admin only). `plan` only READS (Jellyfin, Radarr/Sonarr, qBittorrent, file link counts) and says what each
  * mode would do and how much space would really come back. `execute` runs the steps in order (torrent + data, then
  * Radarr/Sonarr with files, then Jellyfin) and stops at the first failure. It is a dry run unless the caller says
- * `dryRun: false` AND the helper has NUTFIN_ALLOW_DELETE=1.
+ * `dryRun: false` AND the helper has NUTTYFIN_ALLOW_DELETE=1.
  */
 import { toHostPath } from '../config.ts';
 import { assertWritable, HttpError, json, type Ctx, type Res } from '../core.ts';

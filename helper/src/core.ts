@@ -62,7 +62,7 @@ export async function upstreamJson<T>(deps: Deps, name: string, url: string, ini
 /** Never put a person's words or a title into a log line raw: strip control characters, cap the length. */
 export const clean = (s: unknown, max = 200): string => String(s ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
 
-/** The one gate in front of every write: real deleting only works when NUTFIN_ALLOW_DELETE=1. */
+/** The one gate in front of every write: real deleting only works when NUTTYFIN_ALLOW_DELETE=1. */
 export function assertWritable(cfg: Pick<Config, 'allowDelete'>): void {
-  if (!cfg.allowDelete) throw new HttpError(403, 'delete-disabled', 'Real deleting is switched off on the helper (NUTFIN_ALLOW_DELETE is not 1)');
+  if (!cfg.allowDelete) throw new HttpError(403, 'delete-disabled', 'Real deleting is switched off on the helper (NUTTYFIN_ALLOW_DELETE is not 1)');
 }

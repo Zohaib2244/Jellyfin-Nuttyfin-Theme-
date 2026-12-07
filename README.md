@@ -10,26 +10,26 @@ Plan and phases: [`PLAN.md`](PLAN.md). How a page is written: [`docs/PAGE-CONTRA
 ## Run it
 ```bash
 npm install
-npm run dev                  # http://localhost:5174, proxies /jf (Jellyfin), /seerr (Seerr), /nutfin-api (helper)
+npm run dev                  # http://localhost:5174, proxies /jf (Jellyfin), /seerr (Seerr), /nuttyfin-api (helper)
 # no server at hand? add ?demo=1 to the address: fixtures from design/catalog.json, any login works,
 # and a simulated helper (NutBot brain, calendar, Remove with plan and preview).
 # demo extras: &member=1 signs in as an ordinary member, &nohelper=1 pretends the helper is not installed
 npm run helper               # optional: the helper service on :8120 (needs its env file, see helper/.env.example)
 ```
-Server addresses come from `NUTFIN_JELLYFIN`, `NUTFIN_SEERR`, `NUTFIN_HELPER` (see `vite.config.ts`).
+Server addresses come from `NUTTYFIN_JELLYFIN`, `NUTTYFIN_SEERR`, `NUTTYFIN_HELPER` (see `vite.config.ts`).
 
 ## Test and build
 ```bash
 npm run typecheck && npm test && npm run build     # the helper's typecheck and tests are included
 ```
-Real-server checks use `NUTFIN_TEST_USER` / `NUTFIN_TEST_PASS` from the environment and only ever read.
+Real-server checks use `NUTTYFIN_TEST_USER` / `NUTTYFIN_TEST_PASS` from the environment and only ever read.
 
 ## Deploy
 Live on the existing Jellyfin addresses. See [`deploy/LIVE.md`](deploy/LIVE.md) for installed paths, verification, updates and rollback. The original separate-hostname draft remains in [`deploy/README.md`](deploy/README.md).
 
 ## Architecture in 20 lines
 1. The browser loads one static bundle (`dist/`). Everything is same-origin through the reverse proxy:
-   `/jf/*` Jellyfin, `/seerr/*` Seerr, `/nutfin-api/*` the helper. No CORS, no API keys in the browser.
+   `/jf/*` Jellyfin, `/seerr/*` Seerr, `/nuttyfin-api/*` the helper. No CORS, no API keys in the browser.
 2. The UI never calls `fetch`. It talks to the `Backend` interface (`src/api/backend.ts`): `jellyfin.ts` (real) or `demo.ts`.
 3. Raw server JSON becomes small shapes once, at the edge (`normalise.ts`, `seerr.ts`, `seerr-desk.ts`); pages only see those.
 4. Sign-in is Jellyfin's (password or Quick Connect); the token lives in localStorage. After a password sign-in the same
@@ -44,7 +44,7 @@ Live on the existing Jellyfin addresses. See [`deploy/LIVE.md`](deploy/LIVE.md) 
    (shells out to the `claude` or `codex` CLI with tools off, a trimmed environment and a timeout), `POST /delete/plan` and
    `POST /delete/execute` (owner only).
 10. Smart delete works out hardlinks from real file data: deleting only the library copy frees nothing while a torrent still
-    holds the second link. Execute is a dry run unless asked otherwise AND the helper has `NUTFIN_ALLOW_DELETE=1`; it runs
+    holds the second link. Execute is a dry run unless asked otherwise AND the helper has `NUTTYFIN_ALLOW_DELETE=1`; it runs
     torrent, then Radarr/Sonarr, then Jellyfin, and stops at the first failure.
 11. The SPA treats the helper as optional (`src/api/helper.ts`): no helper means the local NutBot brain, Jellyfin's own
     upcoming list, and a Remove dialog limited to "from Jellyfin only".

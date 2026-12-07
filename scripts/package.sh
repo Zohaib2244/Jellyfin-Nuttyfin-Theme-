@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 tag=${1:?usage: scripts/package.sh vX.Y.Z}
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "package: tag must be vX.Y.Z" >&2; exit 1; }
 
-NUTFIN_VERSION=$tag NUTFIN_COMMIT=$(git rev-parse --short HEAD) npx vite build --logLevel warn
+NUTTYFIN_VERSION=$tag NUTTYFIN_COMMIT=$(git rev-parse --short HEAD) npx vite build --logLevel warn
 grep -q "\"version\":\"$tag\"" dist/version.json || { echo "package: dist/version.json does not say $tag" >&2; exit 1; }
 
 stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT

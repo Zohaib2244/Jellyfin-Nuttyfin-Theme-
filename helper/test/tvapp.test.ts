@@ -21,7 +21,7 @@ describe('TV app releases', () => {
   });
 
   const withForgejo = () => {
-    const r = rig({ env: { NUTFIN_FORGEJO_URL: 'http://forgejo', NUTFIN_FORGEJO_TOKEN: 'ftok', NUTFIN_TV_REPO: 'zohaib/nuttyfin-tv' } });
+    const r = rig({ env: { NUTTYFIN_FORGEJO_URL: 'http://forgejo', NUTTYFIN_FORGEJO_TOKEN: 'ftok', NUTTYFIN_TV_REPO: 'zohaib/nuttyfin-tv' } });
     r.net.on(c => {
       if (c.url === 'http://forgejo/api/v1/repos/zohaib/nuttyfin-tv/releases?limit=10') return { body: releases };
       if (c.url === 'http://forgejo/zohaib/nuttyfin-tv/releases/download/v0.2.0/nuttyfin-tv-v0.2.0.apk') return { text: 'APKBYTES' };
@@ -32,20 +32,20 @@ describe('TV app releases', () => {
 
   it('any signed-in person can check and download; the token stays on the helper', async () => {
     const r = withForgejo();
-    const l = await r.handle(get('/nutfin-api/tv/latest', JF_MEMBER_TOKEN));
+    const l = await r.handle(get('/nuttyfin-api/tv/latest', JF_MEMBER_TOKEN));
     expect(l.status).toBe(200);
     expect(l.body).toEqual({ tag: 'v0.2.0', versionCode: 200, notes: '### Features\n- Faster', publishedAt: '2026-12-01T20:00:00Z', size: 12 });
-    const a = await r.handle(get('/nutfin-api/tv/apk', JF_MEMBER_TOKEN));
+    const a = await r.handle(get('/nuttyfin-api/tv/apk', JF_MEMBER_TOKEN));
     expect(a.status).toBe(200);
     expect(new TextDecoder().decode(a.body as Uint8Array)).toBe('APKBYTES');
     expect(a.headers?.['Content-Type']).toBe('application/vnd.android.package-archive');
     expect(r.net.calls.filter(c => c.url.startsWith('http://forgejo')).every(c => c.headers['authorization'] === 'token ftok')).toBe(true);
     expect(JSON.stringify(l.body)).not.toContain('ftok');
-    expect((await r.handle(get('/nutfin-api/tv/latest', null))).status).toBe(401);
+    expect((await r.handle(get('/nuttyfin-api/tv/latest', null))).status).toBe(401);
   });
 
   it('off without a token', async () => {
-    const r = rig({ env: { NUTFIN_FORGEJO_TOKEN: '' } });
-    expect((await r.handle(get('/nutfin-api/tv/latest', JF_MEMBER_TOKEN))).status).toBe(503);
+    const r = rig({ env: { NUTTYFIN_FORGEJO_TOKEN: '' } });
+    expect((await r.handle(get('/nuttyfin-api/tv/latest', JF_MEMBER_TOKEN))).status).toBe(503);
   });
 });

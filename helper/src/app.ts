@@ -15,7 +15,9 @@ import { tvApk, tvLatest } from './routes/tvapp.ts';
 import { UpdateService } from './routes/update.ts';
 
 export const VERSION = '0.1.0';
-const PREFIX = '/nutfin-api';
+const PREFIX = '/nuttyfin-api';
+/** Pre-rename address, still answered for TV app builds and browser tabs that were opened before it changed. */
+const LEGACY_PREFIX = '/nutfin-api';
 
 export function createApp(cfg: Config, deps: Deps): (req: Req) => Promise<Res> {
   const auth = new Authenticator(cfg, deps);
@@ -46,8 +48,9 @@ export function createApp(cfg: Config, deps: Deps): (req: Req) => Promise<Res> {
 
   return async function handle(req: Req): Promise<Res> {
     try {
-      if (!req.path.startsWith(`${PREFIX}/`)) throw new HttpError(404, 'not-found', 'Not found');
-      const path = req.path.slice(PREFIX.length).replace(/\/+$/, '');
+      const prefix = req.path.startsWith(`${PREFIX}/`) ? PREFIX : req.path.startsWith(`${LEGACY_PREFIX}/`) ? LEGACY_PREFIX : null;
+      if (!prefix) throw new HttpError(404, 'not-found', 'Not found');
+      const path = req.path.slice(prefix.length).replace(/\/+$/, '');
       const route = (path.startsWith('/') ? routes[`${req.method} ${path}`] : undefined) ?? routes[path];
       if (!route) throw new HttpError(404, 'not-found', 'Not found');
       if (req.method !== route.method) throw new HttpError(405, 'method-not-allowed', 'Wrong method', { Allow: route.method });

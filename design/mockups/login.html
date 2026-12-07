@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NutFin · Sign in</title>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nuttyfin · Sign in</title>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=DotGothic16&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#13100c;--text:#f6f0e4;--muted:#bdb6aa;--accent:#ff6b2b;--line:#534337}
@@ -43,12 +43,12 @@ button,input{font:inherit}button,a,input{outline-offset:6px}button{cursor:pointe
 @media(prefers-reduced-motion:reduce){.art,.column img{transition:none}.art-status span{animation:none}}
 </style></head><body>
 <main class="login">
-<a class="brand" href="login.html" aria-label="NutFin">Nut<em>Fin</em></a>
+<a class="brand" href="login.html" aria-label="Nuttyfin">Nut<em>Fin</em></a>
 <div class="art" aria-hidden="true" id="art"></div><div class="shade"></div>
 <section class="content" aria-labelledby="heading">
 <div class="login-copy"><h1 id="heading">Your next good watch.</h1><p>Pick up where you left off. Find something worth staying in for.</p></div>
 <div class="signin-card">
-<h2>Sign in to NutFin</h2><p>Use the account your server owner created for you.</p>
+<h2>Sign in to Nuttyfin</h2><p>Use the account your server owner created for you.</p>
 <form id="signIn">
 <label for="username">Username</label><input id="username" name="username" autocomplete="username" required placeholder="Your username" autocapitalize="none" spellcheck="false">
 <label for="password">Password</label><div class="password-row"><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Your password"><button type="button" id="showPassword" aria-label="Show password">Show</button></div>
@@ -68,7 +68,7 @@ const art=document.querySelector('#art');
 for(let c=0;c<7;c++){const col=document.createElement('div');col.className='column';const ids=Array.from({length:8},(_,i)=>ARTWORK[(c*8+i)%ARTWORK.length]);col.innerHTML=[...ids,...ids].map((id,i)=>'<img alt="" src="assets/'+id+'-Primary.jpg" '+(i>7?'loading="lazy"':'')+'>').join('');art.append(col)}
 
 const notice=document.querySelector('#notice'),form=document.querySelector('#signIn'),user=document.querySelector('#username'),pass=document.querySelector('#password'),submit=form.querySelector('[type=submit]');
-user.value=localStorage.getItem('nutfin-remembered-user')||'';
+user.value=localStorage.getItem('nuttyfin-remembered-user')||'';
 document.querySelector('#remember').checked=!!user.value;
 document.querySelector('#showPassword').onclick=e=>{const show=pass.type==='password';pass.type=show?'text':'password';e.target.textContent=show?'Hide':'Show';e.target.setAttribute('aria-label',show?'Hide password':'Show password')};
 form.onsubmit=async e=>{
@@ -78,8 +78,8 @@ form.onsubmit=async e=>{
  if(!((name==='sam'&&pass.value==='1234')||(name==='riz'&&pass.value==='2580'))){
   notice.textContent='Those details do not match the preview accounts. Open “Need help signing in?” for demo credentials.';submit.disabled=false;submit.textContent='Sign in';form.removeAttribute('aria-busy');pass.select();return;
  }
- localStorage.setItem('nutfin5-profile',JSON.stringify(name));
- if(document.querySelector('#remember').checked)localStorage.setItem('nutfin-remembered-user',user.value.trim());else localStorage.removeItem('nutfin-remembered-user');
+ localStorage.setItem('nuttyfin5-profile',JSON.stringify(name));
+ if(document.querySelector('#remember').checked)localStorage.setItem('nuttyfin-remembered-user',user.value.trim());else localStorage.removeItem('nuttyfin-remembered-user');
  pass.value='';location.href='home.html';
 };
 document.querySelector('#motion').onclick=e=>{const paused=document.body.classList.toggle('paused');e.target.textContent=paused?'Play background':'Pause background';e.target.setAttribute('aria-pressed',paused)};

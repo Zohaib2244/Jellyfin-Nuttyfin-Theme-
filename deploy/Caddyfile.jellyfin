@@ -13,7 +13,9 @@
 
 	# ── helper service (NutBot, On TV calendar, smart delete) ──
 	# Slow on purpose: a NutBot turn can take 30 s and a real delete can take a couple of minutes.
-	handle /nutfin-api/* {
+	# /nutfin-api is the pre-rename address, kept for Google TV app builds and tabs opened before 7 December 2026.
+	@helper path /nuttyfin-api/* /nutfin-api/*
+	handle @helper {
 		reverse_proxy 192.168.1.24:8120 {
 			flush_interval -1
 			transport http {
@@ -41,7 +43,7 @@
 
 	# ── Seerr (requests) ──
 	# Seerr sets its session cookie as "connect.sid; Path=/". Under a prefix that would send the Seerr cookie to
-	# /jf/* and /nutfin-api/* as well, so the path is narrowed to /seerr (see deploy/README.md, "Seerr behind /seerr").
+	# /jf/* and /nuttyfin-api/* as well, so the path is narrowed to /seerr (see deploy/README.md, "Seerr behind /seerr").
 	handle_path /seerr/* {
 		reverse_proxy 192.168.1.24:5055 {
 			header_down Set-Cookie "(?i)Path=/(;|$)" "Path=/seerr$1"

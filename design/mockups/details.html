@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NutFin Details</title>
+<title>Nuttyfin Details</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@400;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -737,7 +737,7 @@ main{max-width:none!important;padding-left:28px!important;padding-right:28px!imp
 <body>
 
 <nav class="mock" aria-label="Mockup controls (not part of the app)">
-  <b>NutFin v5</b>
+  <b>Nuttyfin v5</b>
   <a href="home.html">Home</a>
   <a href="library.html">Library</a>
   <a href="whats-new.html">What's new</a>
@@ -759,7 +759,7 @@ main{max-width:none!important;padding-left:28px!important;padding-right:28px!imp
 </nav>
 
 <aside class="sidenav" id="sidenav">
-  <a class="rbrand" href="home.html" aria-label="NutFin home"><span id="railBot"></span></a>
+  <a class="rbrand" href="home.html" aria-label="Nuttyfin home"><span id="railBot"></span></a>
   <nav class="snav" aria-label="Main">
     <a href="home.html"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg><span class="lbl">Home</span></a>
     <a href="library.html?page=movies" id="railMovies"><svg class="i" aria-hidden="true"><use href="#i-film"/></svg><span class="lbl">Movies</span></a>
@@ -769,7 +769,7 @@ main{max-width:none!important;padding-left:28px!important;padding-right:28px!imp
 </aside>
 
 <header class="top" id="top">
-  <a class="brand" href="home.html" aria-label="NutFin home"><span id="logoBot"></span><span>Nut<em>Fin</em></span></a>
+  <a class="brand" href="home.html" aria-label="Nuttyfin home"><span id="logoBot"></span><span>Nut<em>Fin</em></span></a>
   <nav class="nav" aria-label="Main">
     <a href="home.html"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg><span class="lbl">Home</span></a>
     <a href="library.html?page=movies" id="navMovies"><svg class="i" aria-hidden="true"><use href="#i-film"/></svg><span class="lbl">Movies</span></a>
@@ -968,13 +968,13 @@ const S2MIN = S2.reduce((a,e)=>a+e.m,0);
 const epSize = e => SERIES.seasons[2].size * e.m / S2MIN;
 
 /* ════════ State ════════ */
-if (localStorage.getItem('nutfin5-profile') === JSON.stringify('home')) localStorage.removeItem('nutfin5-profile');
+if (localStorage.getItem('nuttyfin5-profile') === JSON.stringify('home')) localStorage.removeItem('nuttyfin5-profile');
 const qs = new URLSearchParams(location.search);
 let HEVC = false;
 try{ const v=document.createElement('video'); HEVC = !!(v.canPlayType('video/mp4; codecs="hvc1.2.4.L153.B0"') || v.canPlayType('video/mp4; codecs="hev1.2.4.L153.B0"')); }catch(_){}
 const fresh = () => ({
   ex: qs.get('ex')==='series' ? 'series' : 'movie',
-  pid: PROFILES[qs.get('as')] ? qs.get('as') : qs.get('as')==='family' ? 'riz' : (PROFILES[store.get('nutfin5-profile', 'sam')] ? store.get('nutfin5-profile', 'sam') : 'sam'),
+  pid: PROFILES[qs.get('as')] ? qs.get('as') : qs.get('as')==='family' ? 'riz' : (PROFILES[store.get('nuttyfin5-profile', 'sam')] ? store.get('nuttyfin5-profile', 'sam') : 'sam'),
   ver: HEVC ? '4k' : 'hd', audio:0, sub:1,
   fav:{movie:false, series:true}, watched:{movie:false, series:false},
   season:2, open:null, epWatched:new Set(), s3req:false, removed:null, clamp:true,
@@ -1012,7 +1012,7 @@ function whyText(it){
   return `Direct play · ${v.tech} · works on every screen in the house`;
 }
 /* choices are remembered per show (and per profile): next episode or next visit starts the same way */
-const PREFS_KEY = 'nutfin5-playprefs';
+const PREFS_KEY = 'nuttyfin5-playprefs';
 const prefKey = it => `${S.pid}:${it.id}`;
 const defPrefs = () => ({ ver: HEVC ? '4k' : 'hd', audio:0, sub:1 });
 function loadPrefs(it){
@@ -1093,7 +1093,7 @@ function hero(it){
     : `Movie <span class="chip ok">${ic('check')}In your library</span>${it.versions.length>1?`<span class="chip plain">${ic('layers')}2 versions</span>`:''}`;
   const fav = S.fav[S.ex], wat = S.watched[S.ex];
   const banner = !S.removed ? '' : S.removed.mode===3
-    ? `<div class="banner hid" role="status">${ic('eyeoff')}<div class="txt"><b>Hidden from NutFin</b>Nobody sees it in rows or search. Files, ${series?'Sonarr':'Radarr'} and sharing are untouched. Only you can still open this page.</div><button class="btn sm" data-undo>${ic('undo')}Undo</button></div>`
+    ? `<div class="banner hid" role="status">${ic('eyeoff')}<div class="txt"><b>Hidden from Nuttyfin</b>Nobody sees it in rows or search. Files, ${series?'Sonarr':'Radarr'} and sharing are untouched. Only you can still open this page.</div><button class="btn sm" data-undo>${ic('undo')}Undo</button></div>`
     : S.removed.partial
     ? `<div class="banner warn" role="status">${nutbot(40,'sleepy')}<div class="txt"><b>${esc(S.removed.title)}</b>${esc(S.removed.note)}</div><button class="btn sm" data-remove>${ic('restart')}Finish removing</button></div>`
     : `<div class="banner" role="status">${nutbot(40,'happy')}<div class="txt"><b>${esc(S.removed.title)}</b>${esc(S.removed.note)}</div><button class="btn sm" data-reset>Reset the mockup</button></div>`;
@@ -1137,7 +1137,7 @@ function hero(it){
 function savedText(it){
   const p = P();
   const scope = it.kind==='series' ? `every episode of ${it.t}` : it.t;
-  if (!S.mem) return `Change anything and NutFin remembers it for ${esc(scope)} on ${p.id==='home'?'the Home profile':esc(p.name)+"'s profile"}.`;
+  if (!S.mem) return `Change anything and Nuttyfin remembers it for ${esc(scope)} on ${p.id==='home'?'the Home profile':esc(p.name)+"'s profile"}.`;
   return `Remembered for ${esc(scope)} on ${p.id==='home'?'the Home profile':esc(p.name)+"'s profile"}.`;
 }
 function watchPanel(it){
@@ -1282,7 +1282,7 @@ function footnote(){
   if (!isOwner()) return '';
   return `<aside class="foot" aria-labelledby="h-how">${nutbot(44,'idle')}<div>
     <h3 id="h-how">How Remove works (only you see this)</h3>
-    <p>Your browser never holds the Radarr, Sonarr, qBittorrent or Seerr keys. Remove sends one request to a small NutFin helper service on the server, which keeps those keys server-side and does the steps in order, the same way <code>nuke-show</code> does.</p>
+    <p>Your browser never holds the Radarr, Sonarr, qBittorrent or Seerr keys. Remove sends one request to a small Nuttyfin helper service on the server, which keeps those keys server-side and does the steps in order, the same way <code>nuke-show</code> does.</p>
     <p>It finds the downloads that share files with this title by checking the actual files (same disk blocks), not similar names, so an unrelated torrent with a look-alike name is left alone. It deletes through Radarr or Sonarr, removes the matching torrents with their data, clears the Seerr request if you asked, then measures the drive before and after so the "freed" number is real. If any step fails it stops right there and tells you which.</p>
     <p>Library files are hardlinks of the qBittorrent downloads, so deleting only in Radarr, Sonarr or Jellyfin frees nothing while the torrent still shares. That is why option 2 says 0 GB now.</p>
   </div></aside>`;
@@ -1307,7 +1307,7 @@ function paint(opts={}){
   const y = opts.keepScroll ? scrollY : 0;
   const focusSel = opts.focus;
   main.innerHTML = page();
-  document.title = `${IT().t} · NutFin`;
+  document.title = `${IT().t} · Nuttyfin`;
   if (opts.swap){ main.classList.remove('swap'); void main.offsetWidth; main.classList.add('swap'); }
   placeAllSegs(main);
   wireTracks(main);
@@ -1452,7 +1452,7 @@ function plan(){
   if (!p.can1 && R.mode===1){ R.mode = 2; R.forced = true; }
   const m = R.mode;
   if (m===3){
-    p.steps.push(['nf', `Hide ${esc(it.t)} from NutFin rows and search for everyone`]);
+    p.steps.push(['nf', `Hide ${esc(it.t)} from Nuttyfin rows and search for everyone`]);
     p.steps.push(['skip', `${appName}, qBittorrent and Seerr: not touched. Files stay where they are.`]);
     p.togOK = false; p.togWhy = 'Nothing is deleted, so there is nothing to stop.'; p.reqOK = false; p.reqWhy = p.togWhy;
     return p;
@@ -1506,8 +1506,8 @@ function rmBody(){
     <div class="blk" role="radiogroup" aria-labelledby="hl-how"><span class="lbl" id="hl-how">How far should it go? <b>· ${esc(p.scopeLabel)}</b></span>
       <div class="rmopts">
         ${opt(1, 'Remove everywhere and free the space', `Deletes the files in ${series?'Sonarr':'Radarr'}, stops sharing the download in qBittorrent and removes it${clears?', and clears the request in Seerr':''}.`, p.can1 ? `<span class="chip ok">${ic('drive')}Frees ${sz}</span>` : `<span class="chip plain">${ic('info')}Not possible for one episode</span>`, !p.can1, p.why1)}
-        ${opt(2, 'Remove from the library, keep sharing the download', `Gone from NutFin and ${series?'Sonarr':'Radarr'}. The download keeps sharing in qBittorrent, so the space stays used until sharing stops.`, `<span class="chip warn">${ic('share')}Frees 0 GB now, ${sz} when sharing stops</span>`)}
-        ${opt(3, 'Hide from NutFin only', `Files, ${series?'Sonarr':'Radarr'} and sharing stay exactly as they are. Handy for duplicates. You can undo this.`, `<span class="chip plain">${ic('undo')}Frees 0 GB · undo any time</span>`)}
+        ${opt(2, 'Remove from the library, keep sharing the download', `Gone from Nuttyfin and ${series?'Sonarr':'Radarr'}. The download keeps sharing in qBittorrent, so the space stays used until sharing stops.`, `<span class="chip warn">${ic('share')}Frees 0 GB now, ${sz} when sharing stops</span>`)}
+        ${opt(3, 'Hide from Nuttyfin only', `Files, ${series?'Sonarr':'Radarr'} and sharing stay exactly as they are. Handy for duplicates. You can undo this.`, `<span class="chip plain">${ic('undo')}Frees 0 GB · undo any time</span>`)}
       </div></div>
     <div class="blk"><span class="lbl">Afterwards</span><div class="toggles">
       ${tog('noRedl', "Don't download this again", series ? (R.scope==='all'?'Sonarr puts it on the don\'t-download list, so lists won\'t add it back.':'Sonarr stops watching for it (unmonitor), so it isn\'t fetched again.') : 'Radarr puts it on the don\'t-download list, so lists won\'t add it back.', p.togOK, p.togWhy)}
@@ -1552,7 +1552,7 @@ async function runRemove(from=0){
   const failAt = S.fail && R.mode!==3 ? steps.findIndex(([k])=>k===(R.mode===1?'qbit':'jf')) : -1;
   const w = $('#rmwrap');
   w.innerHTML = `<div class="head"><div class="ph" ${ph(it.id, it.t)}><img src="${IMG(it.id,'Primary',200)}" alt=""></div>
-      <div><h2 id="runh">${R.mode===3?'Hiding':'Removing'} ${esc(it.t)}...</h2><p class="lead" id="runlead">${from?`Picking up at step ${from+1}. Steps already done are not repeated.`:'The NutFin helper on the server is doing each step in order.'}</p></div></div>
+      <div><h2 id="runh">${R.mode===3?'Hiding':'Removing'} ${esc(it.t)}...</h2><p class="lead" id="runlead">${from?`Picking up at step ${from+1}. Steps already done are not repeated.`:'The Nuttyfin helper on the server is doing each step in order.'}</p></div></div>
     <ol class="run" id="runlist">${steps.map(([k,t])=>`<li class="wait"><span class="st" aria-hidden="true"></span>${appBadge(k)}<span>${t}</span></li>`).join('')}</ol>
     <div id="runend"></div>`;
   Run.busy = true;
@@ -1581,7 +1581,7 @@ async function runRemove(from=0){
     const appN = IT().kind==='series'?'Sonarr':'Radarr';
     const qb = steps[failed][0]==='qbit';
     const why = qb
-      ? `${appN} already deleted the library copy, so it's gone from NutFin. The download is still there, so no space came back yet.`
+      ? `${appN} already deleted the library copy, so it's gone from Nuttyfin. The download is still there, so no space came back yet.`
       : `The library copy is deleted, but Jellyfin hasn't refreshed, so it may still show on some screens for a few minutes.`;
     end.innerHTML = `<div class="result bad">${nutbot(44,'sleepy')}<div><b>Stopped at step ${failed+1} of ${steps.length}</b><span>${why} Try again picks up from step ${failed+1}; nothing is done twice.</span></div></div>
       <div class="acts"><button class="btn" data-close>Close for now</button><button class="btn primary" data-retry>${ic('restart')}Try again from step ${failed+1}</button></div>`;
@@ -1598,10 +1598,10 @@ async function runRemove(from=0){
   if (R.mode===1){ title = `${whole?'Removed everywhere':'Removed '+p.scopeLabel}. ${sz} freed.`; note = `Checked the media drive: ${gb(DRIVE.free+p.size)} free now.${R.reReq&&p.reqOK?' People can ask for it again.':''}`; }
   else if (R.mode===2){ title = `Removed ${whole?'from the library':p.scopeLabel}. Still sharing.`; note = `0 GB freed now, as expected. ${sz} comes back when qBittorrent stops sharing.`; }
   end.innerHTML = R.mode===3
-    ? `<div class="result">${nutbot(44,'happy')}<div><b>Hidden from NutFin</b><span>Nothing was deleted. You can undo this any time from its page.</span></div></div><div class="acts"><button class="btn" data-undo>${ic('undo')}Undo</button><button class="btn primary" data-done>Done</button></div>`
+    ? `<div class="result">${nutbot(44,'happy')}<div><b>Hidden from Nuttyfin</b><span>Nothing was deleted. You can undo this any time from its page.</span></div></div><div class="acts"><button class="btn" data-undo>${ic('undo')}Undo</button><button class="btn primary" data-done>Done</button></div>`
     : `<div class="result">${nutbot(44,'happy','hop')}<div><b>${esc(title)}</b><span>${esc(note)}</span></div></div><div class="acts"><button class="btn primary" data-done>Done</button></div>`;
   $('#runh').textContent = R.mode===3 ? 'Hidden' : 'Done';
-  live(R.mode===3 ? 'Hidden from NutFin.' : title);
+  live(R.mode===3 ? 'Hidden from Nuttyfin.' : title);
   S.removed = { mode:R.mode, whole, title: title||'', note: note||'' };
   Run.failedAt = -1;
   $('[data-done]', end).focus();
@@ -1661,7 +1661,7 @@ document.addEventListener('click', async e=>{
   if (t.dataset.remove!==undefined){ const ep = t.dataset.remove==='ep'; openRemove(ep?'ep':'all', ep?+t.dataset.e:3); return; }
   if (t.id==='rmgo'){ if (t.disabled) return; runRemove(); return; }
   if (t.dataset.retry!==undefined){ S.fail=false; syncChrome(); runRemove(Math.max(0, Run.failedAt)); return; }
-  if (t.dataset.done!==undefined){ Run.busy=false; closeDialog(()=>{ paint({keepScroll:false}); scrollTo({top:0, behavior: RM()?'instant':'smooth'}); $('.banner .btn')?.focus({preventScroll:true}); }); if (R.mode===3) toast(`${esc(IT().t)} is hidden from NutFin.`, 'eyeoff', {label:'Undo', fn:undoHide}); return; }
+  if (t.dataset.done!==undefined){ Run.busy=false; closeDialog(()=>{ paint({keepScroll:false}); scrollTo({top:0, behavior: RM()?'instant':'smooth'}); $('.banner .btn')?.focus({preventScroll:true}); }); if (R.mode===3) toast(`${esc(IT().t)} is hidden from Nuttyfin.`, 'eyeoff', {label:'Undo', fn:undoHide}); return; }
   if (t.dataset.undo!==undefined){ if ($('.dialog')) { S.removed=null; Run.busy=false; closeDialog(); paint({keepScroll:true}); } else undoHide(); return; }
 
   /* segmented controls */
@@ -1691,7 +1691,7 @@ document.addEventListener('click', async e=>{
     ep.classList.toggle('open', on); m.hidden=!on; t.setAttribute('aria-expanded', on); t.innerHTML = `${ic(on?'up':'down')}Details`; return; }
   if (t.dataset.epwatch){ const k=t.dataset.epwatch; if (k.startsWith('1-')){ toast('Season 1 is already watched.', 'info'); return; } S.epWatched.has(k)?S.epWatched.delete(k):S.epWatched.add(k); S.open=k; paint({keepScroll:true, focus:`[data-epwatch="${k}"]`}); return; }
 });
-function undoHide(){ S.removed=null; paint({keepScroll:true}); toast(`${esc(IT().t)} is back in NutFin.`, 'undo'); }
+function undoHide(){ S.removed=null; paint({keepScroll:true}); toast(`${esc(IT().t)} is back in Nuttyfin.`, 'undo'); }
 document.addEventListener('change', e=>{
   const t = e.target;
   if (t.name==='rmmode'){ R.mode=+t.value; R.forced=false; rmRefresh(`input[name="rmmode"][value="${R.mode}"]`); return; }
@@ -1792,7 +1792,7 @@ function applyProfile(){
 }
 function switchProfile(id, viaMock){
   if (id===S.pid){ closePops(); return; }
-  S.pid = id; store.set('nutfin5-profile', id);
+  S.pid = id; store.set('nuttyfin5-profile', id);
   closePops(); closeHow(true);
   loadPrefs(IT());
   document.body.classList.remove('swapping'); void document.body.offsetWidth; document.body.classList.add('swapping');
@@ -1863,10 +1863,10 @@ $('#pin').addEventListener('click', e=>{ if (e.target.id==='pin') pinKey('x'); }
 
 /* ════════ Theme: Auto / Light / Dark, shared with the v5 home. The switch flips whatever is showing now. ════════ */
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
-let THEME = store.get('nutfin5-theme', 'auto');
+let THEME = store.get('nuttyfin5-theme', 'auto');
 function effTheme(){ return THEME==='auto' ? (darkMQ.matches ? 'dark' : 'light') : THEME; }
 function setTheme(t){
-  THEME = t; store.set('nutfin5-theme', t);
+  THEME = t; store.set('nuttyfin5-theme', t);
   const root = document.documentElement;
   if (t==='auto') delete root.dataset.theme; else root.dataset.theme = t;
   const eff = effTheme(); root.dataset.eff = eff;

@@ -108,8 +108,8 @@ function arrWorld(r: Rig, over: { movieFound?: boolean; seeding?: boolean; failA
   });
 }
 const writesOf = (net: Net): string[] => net.writes.map(c => `${c.method} ${c.url.replace(/^http:\/\//, '')}`);
-const plan = (r: Rig, id = MOVIE_JF) => r.handle(post('/nutfin-api/delete/plan', { jellyfinId: id }, JF_ADMIN_TOKEN));
-const exec = (r: Rig, body: Record<string, unknown>) => r.handle(post('/nutfin-api/delete/execute', { jellyfinId: MOVIE_JF, mode: 'arr-and-files-and-torrent', confirm: 'Dune', ...body }, JF_ADMIN_TOKEN));
+const plan = (r: Rig, id = MOVIE_JF) => r.handle(post('/nuttyfin-api/delete/plan', { jellyfinId: id }, JF_ADMIN_TOKEN));
+const exec = (r: Rig, body: Record<string, unknown>) => r.handle(post('/nuttyfin-api/delete/execute', { jellyfinId: MOVIE_JF, mode: 'arr-and-files-and-torrent', confirm: 'Dune', ...body }, JF_ADMIN_TOKEN));
 
 describe('POST /delete/plan', () => {
   it('finds the Radarr movie, the hardlinked torrent, and what each mode frees', async () => {
@@ -172,8 +172,8 @@ describe('POST /delete/plan', () => {
   it('rejects bad input and unknown items', async () => {
     const r = rig({ fs: makeFs(DISK) });
     arrWorld(r);
-    expect((await r.handle(post('/nutfin-api/delete/plan', {}, JF_ADMIN_TOKEN))).status).toBe(400);
-    expect((await r.handle(post('/nutfin-api/delete/plan', { jellyfinId: 'not an id' }, JF_ADMIN_TOKEN))).status).toBe(400);
+    expect((await r.handle(post('/nuttyfin-api/delete/plan', {}, JF_ADMIN_TOKEN))).status).toBe(400);
+    expect((await r.handle(post('/nuttyfin-api/delete/plan', { jellyfinId: 'not an id' }, JF_ADMIN_TOKEN))).status).toBe(400);
     expect((await plan(r, '9'.repeat(32))).status).toBe(404);
   });
 });
@@ -198,7 +198,7 @@ describe('qBittorrent login variants', () => {
 
 describe('POST /delete/execute', () => {
   it('is a DRY RUN by default: every step says dry-run and nothing on a real service is written', async () => {
-    const r = rig({ fs: makeFs(DISK), env: { NUTFIN_ALLOW_DELETE: '1' } });
+    const r = rig({ fs: makeFs(DISK), env: { NUTTYFIN_ALLOW_DELETE: '1' } });
     arrWorld(r);
     const res = await exec(r, {}); // no dryRun key at all
     expect(res.status).toBe(200);
@@ -212,7 +212,7 @@ describe('POST /delete/execute', () => {
     expect(r.net.writes).toEqual([]);
   });
 
-  it('dryRun:false without NUTFIN_ALLOW_DELETE=1 is refused (403) and touches nothing', async () => {
+  it('dryRun:false without NUTTYFIN_ALLOW_DELETE=1 is refused (403) and touches nothing', async () => {
     const r = rig({ fs: makeFs(DISK) });
     arrWorld(r);
     const res = await exec(r, { dryRun: false });
@@ -223,7 +223,7 @@ describe('POST /delete/execute', () => {
   });
 
   it('the typed title must match exactly', async () => {
-    const r = rig({ fs: makeFs(DISK), env: { NUTFIN_ALLOW_DELETE: '1' } });
+    const r = rig({ fs: makeFs(DISK), env: { NUTTYFIN_ALLOW_DELETE: '1' } });
     arrWorld(r);
     for (const confirm of ['dune 2021', 'Silo', '', undefined]) {
       const res = await exec(r, { confirm, dryRun: false });
@@ -242,7 +242,7 @@ describe('POST /delete/execute', () => {
   });
 
   it('a real run does the steps in order: torrent + data, then Radarr with files, then Jellyfin', async () => {
-    const r = rig({ fs: makeFs(DISK), env: { NUTFIN_ALLOW_DELETE: '1' } });
+    const r = rig({ fs: makeFs(DISK), env: { NUTTYFIN_ALLOW_DELETE: '1' } });
     arrWorld(r);
     const res = await exec(r, { dryRun: false });
     expect(res.body).toMatchObject({ dryRun: false, ok: true });
@@ -259,7 +259,7 @@ describe('POST /delete/execute', () => {
   });
 
   it('a failing step stops the chain: the later steps are skipped, nothing after it is attempted', async () => {
-    const r = rig({ fs: makeFs(DISK), env: { NUTFIN_ALLOW_DELETE: '1' } });
+    const r = rig({ fs: makeFs(DISK), env: { NUTTYFIN_ALLOW_DELETE: '1' } });
     arrWorld(r, { failArr: true });
     const res = await exec(r, { dryRun: false });
     const b = res.body as { ok: boolean; steps: Array<{ step: string; status: string; detail?: string }> };
@@ -268,7 +268,7 @@ describe('POST /delete/execute', () => {
     expect(b.steps[2]?.detail).toMatch(/earlier step failed/);
     expect(writesOf(r.net).some(w => w.startsWith('DELETE jf/'))).toBe(false);
 
-    const r2 = rig({ fs: makeFs(DISK), env: { NUTFIN_ALLOW_DELETE: '1' } });
+    const r2 = rig({ fs: makeFs(DISK), env: { NUTTYFIN_ALLOW_DELETE: '1' } });
     arrWorld(r2, { failQbt: true });
     const b2 = (await exec(r2, { dryRun: false })).body as { steps: Array<{ step: string; status: string }> };
     expect(b2.steps.map(s => `${s.step}:${s.status}`)).toEqual(['torrent:failed', 'arr:skipped', 'jellyfin:skipped']);
@@ -276,7 +276,7 @@ describe('POST /delete/execute', () => {
   });
 
   it('Jellyfin-only mode never touches Radarr or qBittorrent', async () => {
-    const r = rig({ fs: makeFs(DISK), env: { NUTFIN_ALLOW_DELETE: '1' } });
+    const r = rig({ fs: makeFs(DISK), env: { NUTTYFIN_ALLOW_DELETE: '1' } });
     arrWorld(r);
     const res = await exec(r, { mode: 'jellyfin-only', dryRun: false });
     expect((res.body as { steps: Array<{ step: string }> }).steps.map(s => s.step)).toEqual(['jellyfin']);
@@ -284,14 +284,14 @@ describe('POST /delete/execute', () => {
   });
 
   it('arr-and-files without a torrent step leaves qBittorrent alone', async () => {
-    const r = rig({ fs: makeFs(DISK), env: { NUTFIN_ALLOW_DELETE: '1' } });
+    const r = rig({ fs: makeFs(DISK), env: { NUTTYFIN_ALLOW_DELETE: '1' } });
     arrWorld(r);
     await exec(r, { mode: 'arr-and-files', dryRun: false });
     expect(writesOf(r.net).some(w => w.includes('torrents/delete'))).toBe(false);
   });
 
   it('no Radarr match: that step is skipped, the rest goes ahead', async () => {
-    const r = rig({ fs: makeFs(DISK), env: { NUTFIN_ALLOW_DELETE: '1' } });
+    const r = rig({ fs: makeFs(DISK), env: { NUTTYFIN_ALLOW_DELETE: '1' } });
     arrWorld(r, { movieFound: false });
     const b = (await exec(r, { mode: 'arr-and-files', dryRun: false })).body as { ok: boolean; steps: Array<{ step: string; status: string }> };
     expect(b.steps.map(s => `${s.step}:${s.status}`)).toEqual(['arr:skipped', 'jellyfin:done']);
@@ -299,15 +299,15 @@ describe('POST /delete/execute', () => {
   });
 
   it('a member cannot execute even a dry run (403)', async () => {
-    const r = rig({ fs: makeFs(DISK), env: { NUTFIN_ALLOW_DELETE: '1' } });
+    const r = rig({ fs: makeFs(DISK), env: { NUTTYFIN_ALLOW_DELETE: '1' } });
     arrWorld(r);
-    const res = await r.handle(post('/nutfin-api/delete/execute', { jellyfinId: MOVIE_JF, mode: 'jellyfin-only', confirm: 'Dune', dryRun: false }, 'membertoken012345678'));
+    const res = await r.handle(post('/nuttyfin-api/delete/execute', { jellyfinId: MOVIE_JF, mode: 'jellyfin-only', confirm: 'Dune', dryRun: false }, 'membertoken012345678'));
     expect(res.status).toBe(403);
     expect(r.net.writes).toEqual([]);
   });
 
   it('already gone in Jellyfin counts as done', async () => {
-    const r = rig({ fs: makeFs(DISK), env: { NUTFIN_ALLOW_DELETE: '1' } });
+    const r = rig({ fs: makeFs(DISK), env: { NUTTYFIN_ALLOW_DELETE: '1' } });
     arrWorld(r);
     r.net.on(c => (c.method === 'DELETE' && c.url.startsWith('http://jf/Items/') ? { status: 404 } : undefined));
     expect(((await exec(r, { mode: 'jellyfin-only', dryRun: false })).body as { ok: boolean }).ok).toBe(true);

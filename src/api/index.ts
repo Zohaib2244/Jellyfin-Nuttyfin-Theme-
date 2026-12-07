@@ -1,4 +1,4 @@
-/** Backend selection. Real Jellyfin by default; demo with ?demo=1 (remembered) or localStorage nutfin.demo. */
+/** Backend selection. Real Jellyfin by default; demo with ?demo=1 (remembered) or localStorage nuttyfin.demo. */
 import { store } from '../lib/storage';
 import type { Backend } from './backend';
 

@@ -17,7 +17,7 @@ Everything in this folder is a **draft**. Nothing here has been applied, and the
 | `../helper/.env.example` | helper settings template | copied to `/etc/nuttyfin-helper.env` and filled in |
 
 What ends up running: Caddy serves the built app from disk and proxies three paths on the same hostname:
-`/jf/*` to Jellyfin :8096, `/seerr/*` to Seerr :5055, `/nutfin-api/*` to the helper on the host :8120.
+`/jf/*` to Jellyfin :8096, `/seerr/*` to Seerr :5055, `/nuttyfin-api/*` to the helper on the host :8120.
 The helper is optional: without it the app works and simply hides NutBot's remote brain, the real On TV calendar and the smart Remove options.
 
 Run the commands from the repo checkout (`~/dev/nuttyfin` or a worktree of it) unless a step says otherwise.
@@ -58,8 +58,8 @@ sudo nano /etc/nuttyfin-helper.env
 ```
 In the file you need: the Sonarr and Radarr API keys (Settings > General, or `<ApiKey>` in
 `/opt/docker/media-stack/{sonarr,radarr}/config/config.xml`), the Seerr API key (Seerr > Settings > General), and the
-qBittorrent Web UI user and password (the same ones Radarr's download client uses). Leave `NUTFIN_ALLOW_DELETE=0`.
-`NUTFIN_HELPER_HOST` must be `192.168.1.24` (Caddy reaches the host through that address).
+qBittorrent Web UI user and password (the same ones Radarr's download client uses). Leave `NUTTYFIN_ALLOW_DELETE=0`.
+`NUTTYFIN_HELPER_HOST` must be `192.168.1.24` (Caddy reaches the host through that address).
 
 ```bash
 # 3c. the service
@@ -67,7 +67,7 @@ sudo cp deploy/nuttyfin-helper.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now nuttyfin-helper
 systemctl status nuttyfin-helper --no-pager | head -8
-curl -s -o /dev/null -w "%{http_code}\n" http://192.168.1.24:8120/nutfin-api/health      # 401: it is alive and wants a Jellyfin token
+curl -s -o /dev/null -w "%{http_code}\n" http://192.168.1.24:8120/nuttyfin-api/health      # 401: it is alive and wants a Jellyfin token
 ```
 If NutBot later answers "could not answer" and `journalctl -u nuttyfin-helper -n 30` shows a permission error, the unit's
 `ReadWritePaths=` needs the folder the claude CLI complained about (the unit was syntax-checked with
@@ -116,7 +116,7 @@ curl -sI $H$A | grep -i -E "HTTP|cache-control|content-type"   # immutable, a ye
 curl -sI $H/assets/nope-123.js | head -1                 # 404 (NOT index.html)
 curl -s $H/jf/System/Info/Public | head -c 200; echo     # Jellyfin's public info through the proxy
 curl -s $H/seerr/api/v1/status; echo                     # {"version":"3.5.1",...}
-curl -s -o /dev/null -w "%{http_code}\n" $H/nutfin-api/health      # 401: the helper answers through Caddy
+curl -s -o /dev/null -w "%{http_code}\n" $H/nuttyfin-api/health      # 401: the helper answers through Caddy
 ```
 In a browser on `http://nuttyfin.avns.nut` (a normal and a private window):
 1. Sign in with your own account. Home loads with artwork (images come from `/jf/Items/...`).
@@ -133,7 +133,7 @@ Findings from the real server (Seerr 3.5.1, read-only):
 - The app only uses Seerr's JSON API (`/api/v1/...`). Those answers carry no redirects, and the one root-relative field we ever saw (`avatar: "/avatarproxy/..."`) is not used. Posters come straight from TMDB's CDN, not through Seerr.
 - Seerr's CSRF protection is off by default, so `connect.sid` is the only cookie involved.
 
-What goes wrong without a fix: it works, but `Path=/` makes the browser attach the Seerr session cookie to **every** request on the host, including `/jf/*` (Jellyfin) and `/nutfin-api/*` (the helper). Nothing there reads it, but the cookie is exposed to code that should never see it, and it would clash with any other app on the hostname that also uses `connect.sid`.
+What goes wrong without a fix: it works, but `Path=/` makes the browser attach the Seerr session cookie to **every** request on the host, including `/jf/*` (Jellyfin) and `/nuttyfin-api/*` (the helper). Nothing there reads it, but the cookie is exposed to code that should never see it, and it would clash with any other app on the hostname that also uses `connect.sid`.
 
 The fix is in the Caddy block, `header_down Set-Cookie "(?i)Path=/(;|$)" "Path=/seerr$1"`: it rewrites only the `Path=/` attribute of cookies coming back from Seerr, to `Path=/seerr`. The browser then sends the cookie only to `/seerr/...`, which is the only place Seerr needs it. The pattern was run against the real header and three variants (attribute in the middle, at the end, other paths left alone) and behaves; Caddy itself was not run, so use check 3 above to see it live (`Path=/seerr` in the cookie list, and `curl -si -X POST ... /seerr/api/v1/auth/jellyfin` shows it in the response header).
 Public site only: Cloudflare terminates TLS and talks plain HTTP to Caddy, so Seerr does not mark the cookie `Secure`. For a same-origin session cookie that works; if you want it marked, add one more line in the `.site` block: `header_down Set-Cookie "$" "; Secure"` (appends to every cookie from Seerr).
@@ -152,5 +152,5 @@ ls -1t /opt/docker/infra/nuttyfin/releases | tail -n +6 | sed 's|^|/opt/docker/i
 ```
 
 ## Turning real deleting on (later, on purpose)
-The helper refuses real deletes while `NUTFIN_ALLOW_DELETE` is anything but `1`; plans and **Preview only** always work.
-Try the whole flow in Preview first on a title you do not care about. To allow real deletes: set `NUTFIN_ALLOW_DELETE=1` in `/etc/nuttyfin-helper.env`, `sudo systemctl restart nuttyfin-helper`. Set it back to `0` when you are done.
+The helper refuses real deletes while `NUTTYFIN_ALLOW_DELETE` is anything but `1`; plans and **Preview only** always work.
+Try the whole flow in Preview first on a title you do not care about. To allow real deletes: set `NUTTYFIN_ALLOW_DELETE=1` in `/etc/nuttyfin-helper.env`, `sudo systemctl restart nuttyfin-helper`. Set it back to `0` when you are done.

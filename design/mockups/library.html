@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NutFin Library</title>
+<title>Nuttyfin Library</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@400;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -627,7 +627,7 @@ main{max-width:none!important;padding-left:28px!important;padding-right:28px!imp
 <body>
 
 <nav class="mock" id="mock" aria-label="Mockup controls (not part of the app)">
-  <b>NutFin v5 · library</b>
+  <b>Nuttyfin v5 · library</b>
   <a href="home.html">Home</a>
   <a href="library.html" aria-current="page">Library</a>
   <a href="whats-new.html">What's new</a>
@@ -641,7 +641,7 @@ main{max-width:none!important;padding-left:28px!important;padding-right:28px!imp
 </nav>
 
 <aside class="sidenav" id="sidenav">
-  <a class="rbrand" href="home.html" aria-label="NutFin home"><span id="railBot"></span></a>
+  <a class="rbrand" href="home.html" aria-label="Nuttyfin home"><span id="railBot"></span></a>
   <nav class="snav" aria-label="Main">
     <a href="home.html"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span class="lbl">Home</span></a>
     <button type="button" data-page="movies"><svg class="i"><use href="#i-film"/></svg><span class="lbl">Movies</span></button>
@@ -651,7 +651,7 @@ main{max-width:none!important;padding-left:28px!important;padding-right:28px!imp
 </aside>
 
 <header class="top" id="top">
-  <a class="brand" href="home.html" aria-label="NutFin home"><span id="logoBot"></span><span>Nut<em>Fin</em></span></a>
+  <a class="brand" href="home.html" aria-label="Nuttyfin home"><span id="logoBot"></span><span>Nut<em>Fin</em></span></a>
   <nav class="nav" aria-label="Main">
     <a href="home.html"><svg class="i"><use href="#i-home"/></svg><span class="lbl">Home</span></a>
     <button type="button" data-page="movies"><svg class="i"><use href="#i-film"/></svg><span class="lbl">Movies</span></button>
@@ -883,7 +883,7 @@ function toast(msg, icon='check', undo){
 const say = m => { $('#live').textContent = ''; setTimeout(()=>$('#live').textContent = m, 30); };
 
 /* ════════ Watch state per person ════════ */
-let who = localStorage.getItem('nutfin5-profile')===JSON.stringify('riz') ? 'ravi' : 'sam';
+let who = localStorage.getItem('nuttyfin5-profile')===JSON.stringify('riz') ? 'ravi' : 'sam';
 function filmState(m, p=who){
   const f = FIXED[p]?.[m.id];
   if (f !== undefined) return { seen:f>=1, prog:f>0 && f<1 ? f : 0 };
@@ -1236,7 +1236,7 @@ function renderChrome(list){
   $$('[data-page]').forEach(b=>{ if (b.dataset.page===S.page) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   $$('#libtabs button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.tab===S.tab));
   buildRail(list);
-  document.title = `NutFin ${$('#pageTitle').textContent}`;
+  document.title = `Nuttyfin ${$('#pageTitle').textContent}`;
 }
 function segHTML(kind){
   if (kind==='order') return ORDERS[S.page].map(([k,t])=>`<button type="button" data-order="${k}" aria-pressed="false">${t}</button>`).join('');
@@ -1637,12 +1637,12 @@ function paintTheme(){
 themeBtn.addEventListener('click', ()=>{
   const dark = !isDark();
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  try{ localStorage.setItem('nutfin-theme', dark?'dark':'light'); }catch(_){}
+  try{ localStorage.setItem('nuttyfin-theme', dark?'dark':'light'); }catch(_){}
   paintTheme();
   themeBtn.classList.remove('boop'); void themeBtn.offsetWidth; themeBtn.classList.add('boop');
   say(dark ? 'Dark theme on.' : 'Light theme on.');
 });
-try{ const t = localStorage.getItem('nutfin-theme'); if (t) document.documentElement.dataset.theme = t; }catch(_){}
+try{ const t = localStorage.getItem('nuttyfin-theme'); if (t) document.documentElement.dataset.theme = t; }catch(_){}
 paintTheme();
 
 /* ════════ Who's watching ════════ */
@@ -1731,7 +1731,7 @@ function showLoading(){
 }
 $('#mPhone').addEventListener('click', ()=>{
   const wrap = document.createElement('div'); wrap.className = 'phone'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-modal','true'); wrap.setAttribute('aria-label','Phone preview');
-  wrap.innerHTML = `<div class="frame"><iframe title="NutFin library on a phone" src="${location.pathname.split('/').pop() || 'library.html'}?frame=1${location.hash}"></iframe><button class="iconbtn close" type="button" aria-label="Close phone preview">${ic('x')}</button></div>`;
+  wrap.innerHTML = `<div class="frame"><iframe title="Nuttyfin library on a phone" src="${location.pathname.split('/').pop() || 'library.html'}?frame=1${location.hash}"></iframe><button class="iconbtn close" type="button" aria-label="Close phone preview">${ic('x')}</button></div>`;
   const close = ()=>{ wrap.remove(); removeEventListener('keydown', k); $('#mPhone').focus(); };
   const k = e=>{ if (e.key==='Escape') close(); };
   wrap.addEventListener('click', e=>{ if (e.target===wrap || e.target.closest('.close')) close(); });

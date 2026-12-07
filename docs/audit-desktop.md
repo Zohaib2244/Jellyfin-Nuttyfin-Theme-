@@ -223,9 +223,9 @@ Totals: 7 bug, 19 ux, 12 polish (38 findings).
 - Fix: agree one spelling; adjust src/pages/login/index.ts, src/ui/shell/shell.ts, DESIGN-RULES.md.
 - Screenshot: login-1440.png
 
-**35. polish - Console noise: 502 `/nutfin-api/health` and 404 poster**
+**35. polish - Console noise: 502 `/nuttyfin-api/health` and 404 poster**
 - Steps: open Explore, a Details page, or Requests with devtools open.
-- Wrong: `GET /nutfin-api/health` 502 on Explore and Details (helper not running; harmless but an error line every visit), four 404s for `/jf/Items/56b3b78b.../Images/Primary?maxWidth=185` on Requests (an item whose poster is missing; check the placeholder shows), a YouTube iframe warning ("Allow attribute will take precedence over 'allowfullscreen'").
+- Wrong: `GET /nuttyfin-api/health` 502 on Explore and Details (helper not running; harmless but an error line every visit), four 404s for `/jf/Items/56b3b78b.../Images/Primary?maxWidth=185` on Requests (an item whose poster is missing; check the placeholder shows), a YouTube iframe warning ("Allow attribute will take precedence over 'allowfullscreen'").
 - Fix: skip the health probe quietly (or cache the failure), use a poster fallback without a request, drop `allowfullscreen` from the trailer iframe (src/pages/details/trailer.ts).
 - Screenshot: req-requests-1440.png
 

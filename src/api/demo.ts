@@ -1,7 +1,7 @@
 /**
  * Demo backend: fixtures from design/catalog.json (real titles and ids from the owner's library, so real artwork
  * still loads from /jf/Items/<id>/Images/...). Progress, favourites and requests are fake and live in memory.
- * Enabled with ?demo=1 or localStorage nutfin.demo. Any username/password signs in.
+ * Enabled with ?demo=1 or localStorage nuttyfin.demo. Any username/password signs in.
  */
 import { session } from './auth';
 import catalog from '../../design/catalog.json';

@@ -26,7 +26,7 @@ describe('GET /calendar', () => {
   it('joins Sonarr episodes to the Jellyfin library and normalises them', async () => {
     const r = rig();
     withLibrary(r);
-    const res = await r.handle(get('/nutfin-api/calendar', JF_MEMBER_TOKEN, 'days=7'));
+    const res = await r.handle(get('/nuttyfin-api/calendar', JF_MEMBER_TOKEN, 'days=7'));
     expect(res.status).toBe(200);
     const body = res.body as { days: number; entries: Array<Record<string, unknown>> };
     expect(body.days).toBe(7);
@@ -39,7 +39,7 @@ describe('GET /calendar', () => {
   it('asks Sonarr for the right window, with its key, and Jellyfin with the caller token', async () => {
     const r = rig();
     withLibrary(r);
-    await r.handle(get('/nutfin-api/calendar', JF_MEMBER_TOKEN, 'days=3'));
+    await r.handle(get('/nuttyfin-api/calendar', JF_MEMBER_TOKEN, 'days=3'));
     const s = r.net.calls.find(c => c.url.startsWith('http://sonarr/api/v3/calendar'));
     expect(s?.headers['x-api-key']).toBe('sk');
     expect(s?.url).toMatch(/start=\d{4}-\d{2}-\d{2}&end=\d{4}-\d{2}-\d{2}&includeSeries=true/);
@@ -51,16 +51,16 @@ describe('GET /calendar', () => {
   it('days is clamped to 1..31', async () => {
     const r = rig();
     withLibrary(r);
-    expect(((await r.handle(get('/nutfin-api/calendar', JF_MEMBER_TOKEN, 'days=900'))).body as { days: number }).days).toBe(31);
-    expect(((await r.handle(get('/nutfin-api/calendar', JF_MEMBER_TOKEN, 'days=abc'))).body as { days: number }).days).toBe(7);
+    expect(((await r.handle(get('/nuttyfin-api/calendar', JF_MEMBER_TOKEN, 'days=900'))).body as { days: number }).days).toBe(31);
+    expect(((await r.handle(get('/nuttyfin-api/calendar', JF_MEMBER_TOKEN, 'days=abc'))).body as { days: number }).days).toBe(7);
   });
 
   it('adds film releases only when asked', async () => {
     const r = rig();
     withLibrary(r);
-    const plain = (await r.handle(get('/nutfin-api/calendar', JF_MEMBER_TOKEN))).body as { entries: Array<{ kind: string }> };
+    const plain = (await r.handle(get('/nuttyfin-api/calendar', JF_MEMBER_TOKEN))).body as { entries: Array<{ kind: string }> };
     expect(plain.entries.some(e => e.kind === 'movie')).toBe(false);
-    const withFilms = (await r.handle(get('/nutfin-api/calendar', JF_MEMBER_TOKEN, 'movies=1'))).body as { entries: Array<{ kind: string; title: string; subtitle?: string }> };
+    const withFilms = (await r.handle(get('/nuttyfin-api/calendar', JF_MEMBER_TOKEN, 'movies=1'))).body as { entries: Array<{ kind: string; title: string; subtitle?: string }> };
     expect(withFilms.entries.find(e => e.title === 'Dune 3')).toMatchObject({ kind: 'movie', title: 'Dune 3', subtitle: 'Digital release' });
     // Radarr lists a film when any date is in the window; the entry carries the date that is
     expect(withFilms.entries.find(e => e.title === 'Old Digital')).toMatchObject({ subtitle: 'In cinemas', airs: '2026-11-19T00:00:00Z' });
@@ -72,13 +72,13 @@ describe('GET /calendar', () => {
     r.net.on(c => (c.url.startsWith('http://sonarr') ? { status: 500 } : undefined));
     withLibrary(r);
     r.net.on(c => (c.url.startsWith('http://sonarr') ? { status: 500 } : undefined));
-    expect((await r.handle(get('/nutfin-api/calendar', JF_MEMBER_TOKEN))).status).toBe(502);
+    expect((await r.handle(get('/nuttyfin-api/calendar', JF_MEMBER_TOKEN))).status).toBe(502);
   });
 
   it('never makes a write call', async () => {
     const r = rig();
     withLibrary(r);
-    await r.handle(get('/nutfin-api/calendar', JF_MEMBER_TOKEN, 'movies=1'));
+    await r.handle(get('/nuttyfin-api/calendar', JF_MEMBER_TOKEN, 'movies=1'));
     expect(r.net.writes).toEqual([]);
   });
 });

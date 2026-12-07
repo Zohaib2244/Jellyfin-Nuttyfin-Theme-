@@ -39,7 +39,8 @@ export interface Config {
 
 type Env = Record<string, string | undefined>;
 
-const str = (e: Env, k: string, d = ''): string => (e[k] ?? d).trim();
+/** NUTTYFIN_* names, falling back to the pre-rename NUTFIN_* spelling so an old env file keeps working. */
+const str = (e: Env, k: string, d = ''): string => (e[k] ?? e[k.replace(/^NUTTYFIN_/, 'NUTFIN_')] ?? d).trim();
 const url = (e: Env, k: string, d: string): string => str(e, k, d).replace(/\/+$/, '');
 const int = (e: Env, k: string, d: number, min: number, max: number): number => {
   const n = Number(str(e, k));
@@ -61,38 +62,38 @@ export function parseRepo(v: string): string | null {
 }
 
 export function loadConfig(e: Env): Config {
-  const cli = str(e, 'NUTFIN_CLI', 'claude');
+  const cli = str(e, 'NUTTYFIN_CLI', 'claude');
   return {
-    host: str(e, 'NUTFIN_HELPER_HOST', '127.0.0.1'),
-    port: int(e, 'NUTFIN_HELPER_PORT', 8120, 1, 65535),
-    jellyfinUrl: url(e, 'NUTFIN_JELLYFIN_URL', 'http://127.0.0.1:8096'),
-    seerrUrl: url(e, 'NUTFIN_SEERR_URL', 'http://127.0.0.1:5055'),
-    sonarrUrl: url(e, 'NUTFIN_SONARR_URL', 'http://127.0.0.1:8989'),
-    radarrUrl: url(e, 'NUTFIN_RADARR_URL', 'http://127.0.0.1:7878'),
-    qbtUrl: url(e, 'NUTFIN_QBT_URL', 'http://127.0.0.1:8080'),
-    jellystatUrl: url(e, 'NUTFIN_JELLYSTAT_URL', 'http://127.0.0.1:8090'),
-    forgejoUrl: url(e, 'NUTFIN_FORGEJO_URL', 'http://192.168.1.24:3002'),
-    forgejoToken: str(e, 'NUTFIN_FORGEJO_TOKEN'),
-    tvRepo: str(e, 'NUTFIN_TV_REPO', 'zohaib/nuttyfin-tv'),
-    updateDir: str(e, 'NUTFIN_UPDATE_DIR', '/var/lib/nuttyfin-update').replace(/(.)\/+$/, '$1'),
-    githubRepo: parseRepo(str(e, 'NUTFIN_GITHUB_REPO')) ?? 'Zohaib2244/Jellyfin-Nuttyfin-Theme-',
-    githubToken: str(e, 'NUTFIN_GITHUB_TOKEN'),
-    sonarrKey: str(e, 'NUTFIN_SONARR_KEY'),
-    radarrKey: str(e, 'NUTFIN_RADARR_KEY'),
-    seerrKey: str(e, 'NUTFIN_SEERR_KEY'),
-    jellystatKey: str(e, 'NUTFIN_JELLYSTAT_KEY'),
-    qbtUser: str(e, 'NUTFIN_QBT_USER'),
-    qbtPass: str(e, 'NUTFIN_QBT_PASS'),
-    pathMaps: parsePathMaps(str(e, 'NUTFIN_PATH_MAPS')),
-    allowDelete: str(e, 'NUTFIN_ALLOW_DELETE') === '1',
+    host: str(e, 'NUTTYFIN_HELPER_HOST', '127.0.0.1'),
+    port: int(e, 'NUTTYFIN_HELPER_PORT', 8120, 1, 65535),
+    jellyfinUrl: url(e, 'NUTTYFIN_JELLYFIN_URL', 'http://127.0.0.1:8096'),
+    seerrUrl: url(e, 'NUTTYFIN_SEERR_URL', 'http://127.0.0.1:5055'),
+    sonarrUrl: url(e, 'NUTTYFIN_SONARR_URL', 'http://127.0.0.1:8989'),
+    radarrUrl: url(e, 'NUTTYFIN_RADARR_URL', 'http://127.0.0.1:7878'),
+    qbtUrl: url(e, 'NUTTYFIN_QBT_URL', 'http://127.0.0.1:8080'),
+    jellystatUrl: url(e, 'NUTTYFIN_JELLYSTAT_URL', 'http://127.0.0.1:8090'),
+    forgejoUrl: url(e, 'NUTTYFIN_FORGEJO_URL', 'http://192.168.1.24:3002'),
+    forgejoToken: str(e, 'NUTTYFIN_FORGEJO_TOKEN'),
+    tvRepo: str(e, 'NUTTYFIN_TV_REPO', 'zohaib/nuttyfin-tv'),
+    updateDir: str(e, 'NUTTYFIN_UPDATE_DIR', '/var/lib/nuttyfin-update').replace(/(.)\/+$/, '$1'),
+    githubRepo: parseRepo(str(e, 'NUTTYFIN_GITHUB_REPO')) ?? 'Zohaib2244/Jellyfin-Nuttyfin-Theme-',
+    githubToken: str(e, 'NUTTYFIN_GITHUB_TOKEN'),
+    sonarrKey: str(e, 'NUTTYFIN_SONARR_KEY'),
+    radarrKey: str(e, 'NUTTYFIN_RADARR_KEY'),
+    seerrKey: str(e, 'NUTTYFIN_SEERR_KEY'),
+    jellystatKey: str(e, 'NUTTYFIN_JELLYSTAT_KEY'),
+    qbtUser: str(e, 'NUTTYFIN_QBT_USER'),
+    qbtPass: str(e, 'NUTTYFIN_QBT_PASS'),
+    pathMaps: parsePathMaps(str(e, 'NUTTYFIN_PATH_MAPS')),
+    allowDelete: str(e, 'NUTTYFIN_ALLOW_DELETE') === '1',
     cli: cli === 'codex' ? 'codex' : 'claude',
-    cliPath: str(e, 'NUTFIN_CLI_PATH'),
-    cliModel: str(e, 'NUTFIN_CLI_MODEL'),
-    cliConfigDir: str(e, 'NUTFIN_CLI_CONFIG_DIR'),
-    cliTimeoutMs: int(e, 'NUTFIN_CLI_TIMEOUT_MS', 30_000, 1000, 120_000),
-    chatPerMin: int(e, 'NUTFIN_CHAT_PER_MIN', 6, 1, 120),
-    maxPromptChars: int(e, 'NUTFIN_MAX_PROMPT_CHARS', 14_000, 2000, 100_000),
-    digestMax: int(e, 'NUTFIN_DIGEST_MAX', 400, 20, 2000),
+    cliPath: str(e, 'NUTTYFIN_CLI_PATH'),
+    cliModel: str(e, 'NUTTYFIN_CLI_MODEL'),
+    cliConfigDir: str(e, 'NUTTYFIN_CLI_CONFIG_DIR'),
+    cliTimeoutMs: int(e, 'NUTTYFIN_CLI_TIMEOUT_MS', 30_000, 1000, 120_000),
+    chatPerMin: int(e, 'NUTTYFIN_CHAT_PER_MIN', 6, 1, 120),
+    maxPromptChars: int(e, 'NUTTYFIN_MAX_PROMPT_CHARS', 14_000, 2000, 100_000),
+    digestMax: int(e, 'NUTTYFIN_DIGEST_MAX', 400, 20, 2000),
   };
 }
 

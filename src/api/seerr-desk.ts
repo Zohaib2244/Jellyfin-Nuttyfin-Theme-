@@ -14,7 +14,7 @@ import { limitConcurrency } from '../lib/concurrency';
 import type { IssueKind, RequestState, SeerrRequest, SeerrResult } from './types';
 
 const FACTS_TTL_MS = 60 * 60 * 1000;
-const FACTS_KEY = 'nutfin.seerrFacts.v2:';
+const FACTS_KEY = 'nuttyfin.seerrFacts.v2:';
 const RAIL_PATH: Record<DiscoverRail, string> = {
   trending: '/discover/trending', movies: '/discover/movies', 'movies-upcoming': '/discover/movies/upcoming', tv: '/discover/tv', 'tv-upcoming': '/discover/tv/upcoming',
 };

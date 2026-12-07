@@ -287,7 +287,7 @@ Themes tested: Ember dark and light, Slate dark, Plum light, Circuit dark, Graph
 
 ### P-14  Console noise on every page
 - Where: all pages (dev).
-- `GET /nutfin-api/health` returns 502 (helper not running) on every load, and the 404 poster in B-7. The 502 does not break anything but fills the console and Network tab; the first can be quietened by treating "helper unreachable" as a known state without a request on each navigation.
+- `GET /nuttyfin-api/health` returns 502 (helper not running) on every load, and the 404 poster in B-7. The 502 does not break anything but fills the console and Network tab; the first can be quietened by treating "helper unreachable" as a known state without a request on each navigation.
 - Screenshots: n/a.
 
 ---

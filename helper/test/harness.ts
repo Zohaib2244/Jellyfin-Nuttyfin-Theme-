@@ -8,8 +8,8 @@ export const JF_MEMBER_TOKEN = 'membertoken012345678';
 
 export function testConfig(over: Record<string, string> = {}): Config {
   return loadConfig({
-    NUTFIN_JELLYFIN_URL: 'http://jf', NUTFIN_SEERR_URL: 'http://seerr', NUTFIN_SONARR_URL: 'http://sonarr', NUTFIN_RADARR_URL: 'http://radarr', NUTFIN_QBT_URL: 'http://qbt',
-    NUTFIN_SONARR_KEY: 'sk', NUTFIN_RADARR_KEY: 'rk', NUTFIN_SEERR_KEY: 'zk', NUTFIN_QBT_USER: 'u', NUTFIN_QBT_PASS: 'p', NUTFIN_PATH_MAPS: '/media=/host/media',
+    NUTTYFIN_JELLYFIN_URL: 'http://jf', NUTTYFIN_SEERR_URL: 'http://seerr', NUTTYFIN_SONARR_URL: 'http://sonarr', NUTTYFIN_RADARR_URL: 'http://radarr', NUTTYFIN_QBT_URL: 'http://qbt',
+    NUTTYFIN_SONARR_KEY: 'sk', NUTTYFIN_RADARR_KEY: 'rk', NUTTYFIN_SEERR_KEY: 'zk', NUTTYFIN_QBT_USER: 'u', NUTTYFIN_QBT_PASS: 'p', NUTTYFIN_PATH_MAPS: '/media=/host/media',
     ...over,
   });
 }

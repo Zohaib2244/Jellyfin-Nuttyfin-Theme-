@@ -81,7 +81,7 @@ export function summarise(userId: string, rows: HistoryRow[], now: number, trunc
 }
 
 export async function userStats(ctx: Ctx): Promise<Res> {
-  if (!ctx.cfg.jellystatKey) throw new HttpError(503, 'stats-not-configured', 'Person stats are not set up on the helper (NUTFIN_JELLYSTAT_KEY)');
+  if (!ctx.cfg.jellystatKey) throw new HttpError(503, 'stats-not-configured', 'Person stats are not set up on the helper (NUTTYFIN_JELLYSTAT_KEY)');
   const id = (ctx.query.get('userId') ?? '').trim();
   if (!/^[0-9a-f-]{8,40}$/i.test(id)) throw new HttpError(400, 'bad-user', 'userId must be a Jellyfin user id');
   const stats = await ctx.cache.get(`stats:${id}`, 60_000, async () => {

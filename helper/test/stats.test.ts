@@ -45,7 +45,7 @@ describe('summarise', () => {
 });
 
 describe('GET /stats/user', () => {
-  const rigWith = (env: Record<string, string> = { NUTFIN_JELLYSTAT_URL: 'http://stat', NUTFIN_JELLYSTAT_KEY: 'statkey' }): Rig => {
+  const rigWith = (env: Record<string, string> = { NUTTYFIN_JELLYSTAT_URL: 'http://stat', NUTTYFIN_JELLYSTAT_KEY: 'statkey' }): Rig => {
     const r = rig({ env });
     r.clock.t = NOW;
     r.net.on(c => (c.url.startsWith('http://stat/api/getUserHistory') ? { body: { pages: 1, results: [row(1, 900)] } } : undefined));
@@ -54,13 +54,13 @@ describe('GET /stats/user', () => {
 
   it('is for the owner only', async () => {
     const r = rigWith();
-    expect((await r.handle(get('/nutfin-api/stats/user', JF_MEMBER_TOKEN, `userId=${UID}`))).status).toBe(403);
+    expect((await r.handle(get('/nuttyfin-api/stats/user', JF_MEMBER_TOKEN, `userId=${UID}`))).status).toBe(403);
     expect(r.net.calls.some(c => c.url.startsWith('http://stat'))).toBe(false);
   });
 
   it('asks Jellystat for that one person with its key and answers with the summary', async () => {
     const r = rigWith();
-    const res = await r.handle(get('/nutfin-api/stats/user', JF_ADMIN_TOKEN, `userId=${UID}`));
+    const res = await r.handle(get('/nuttyfin-api/stats/user', JF_ADMIN_TOKEN, `userId=${UID}`));
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ userId: UID, plays: 1, seconds: 900 });
     const call = r.net.calls.find(c => c.url.startsWith('http://stat'));
@@ -71,19 +71,19 @@ describe('GET /stats/user', () => {
   });
 
   it('says so calmly when it is not set up, and rejects odd ids before any upstream call', async () => {
-    const off = rig({ env: { NUTFIN_JELLYSTAT_KEY: '' } });
-    expect((await off.handle(get('/nutfin-api/stats/user', JF_ADMIN_TOKEN, `userId=${UID}`))).status).toBe(503);
+    const off = rig({ env: { NUTTYFIN_JELLYSTAT_KEY: '' } });
+    expect((await off.handle(get('/nuttyfin-api/stats/user', JF_ADMIN_TOKEN, `userId=${UID}`))).status).toBe(503);
     const r = rigWith();
-    expect((await r.handle(get('/nutfin-api/stats/user', JF_ADMIN_TOKEN, 'userId=1;drop table'))).status).toBe(400);
-    expect((await r.handle(get('/nutfin-api/stats/user', JF_ADMIN_TOKEN))).status).toBe(400);
+    expect((await r.handle(get('/nuttyfin-api/stats/user', JF_ADMIN_TOKEN, 'userId=1;drop table'))).status).toBe(400);
+    expect((await r.handle(get('/nuttyfin-api/stats/user', JF_ADMIN_TOKEN))).status).toBe(400);
     expect(r.net.calls.some(c => c.url.startsWith('http://stat'))).toBe(false);
   });
 
   it('turns a Jellystat outage into a 502 and shows in /health', async () => {
-    const r = rig({ env: { NUTFIN_JELLYSTAT_URL: 'http://stat', NUTFIN_JELLYSTAT_KEY: 'k' } });
+    const r = rig({ env: { NUTTYFIN_JELLYSTAT_URL: 'http://stat', NUTTYFIN_JELLYSTAT_KEY: 'k' } });
     r.net.on(c => (c.url.startsWith('http://stat') ? { status: 500 } : undefined));
-    expect((await r.handle(get('/nutfin-api/stats/user', JF_ADMIN_TOKEN, `userId=${UID}`))).status).toBe(502);
-    const h = await r.handle(get('/nutfin-api/health'));
+    expect((await r.handle(get('/nuttyfin-api/stats/user', JF_ADMIN_TOKEN, `userId=${UID}`))).status).toBe(502);
+    const h = await r.handle(get('/nuttyfin-api/health'));
     expect((h.body as { features: { stats: boolean } }).features.stats).toBe(true);
     expect(testConfig().jellystatKey).toBe('');
   });

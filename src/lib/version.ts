@@ -1,5 +1,5 @@
 /**
- * The version this build was made from. CI sets NUTFIN_VERSION to the release tag (v0.2.3); local builds say "dev".
+ * The version this build was made from. CI sets NUTTYFIN_VERSION to the release tag (v0.2.3); local builds say "dev".
  * The same value is written to /version.json next to index.html, so an open tab can tell a newer release went live.
  */
 declare const __APP_VERSION__: string;

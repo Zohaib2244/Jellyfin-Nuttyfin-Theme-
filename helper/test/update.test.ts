@@ -69,14 +69,14 @@ describe('releases', () => {
   });
 });
 
-describe('GET/POST /nutfin-api/update', () => {
+describe('GET/POST /nuttyfin-api/update', () => {
   let dir: string;
   let root: string;
   beforeEach(async () => { root = await mkdtemp(join(tmpdir(), 'nuttyfin-upd-')); dir = join(root, 'state'); await mkdir(dir); });
   afterEach(async () => { await rm(root, { recursive: true, force: true }); });
 
   const setup = (opts: { releases?: unknown; status?: number; env?: Record<string, string> } = {}): Rig & { gh: () => number } => {
-    const r = rig({ env: { NUTFIN_UPDATE_DIR: dir, ...opts.env } });
+    const r = rig({ env: { NUTTYFIN_UPDATE_DIR: dir, ...opts.env } });
     let fail = opts.status;
     r.net.on(c => (c.url === GH ? (fail ? { status: fail, body: { message: 'API rate limit exceeded' } } : { body: opts.releases ?? RELEASES }) : undefined));
     return Object.assign(r, { gh: () => r.net.calls.filter(c => c.url === GH).length, fail: (s?: number) => { fail = s; } });
@@ -86,7 +86,7 @@ describe('GET/POST /nutfin-api/update', () => {
   it('reports deployed, latest, pending and the updater state', async () => {
     const r = setup();
     await state({ deployed: 'v0.2.4', previous: 'v0.2.3', state: 'ok', target: null, message: 'Installed v0.2.4', log: ['done'] });
-    const res = await r.handle(get('/nutfin-api/update'));
+    const res = await r.handle(get('/nuttyfin-api/update'));
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       enabled: true, deployed: 'v0.2.4', available: true, queued: false, stuck: false,
@@ -101,108 +101,108 @@ describe('GET/POST /nutfin-api/update', () => {
 
   it('without a deploy record it compares with the build the browser runs (?current)', async () => {
     const r = setup();
-    const a = await r.handle(get('/nutfin-api/update', undefined, 'current=v0.2.10'));
+    const a = await r.handle(get('/nuttyfin-api/update', undefined, 'current=v0.2.10'));
     expect(a.body).toMatchObject({ deployed: null, current: 'v0.2.10', available: false, pending: [] });
-    const b = await r.handle(get('/nutfin-api/update', undefined, 'current=v0.2.5'));
+    const b = await r.handle(get('/nuttyfin-api/update', undefined, 'current=v0.2.5'));
     expect(b.body).toMatchObject({ available: true, pending: [{ tag: 'v0.2.10' }] });
-    const c = await r.handle(get('/nutfin-api/update', undefined, 'current=dev'));
+    const c = await r.handle(get('/nuttyfin-api/update', undefined, 'current=dev'));
     expect(c.body).toMatchObject({ current: null, available: true, pending: [{ tag: 'v0.2.10' }] });
   });
 
   it('owner only; a token raises the GitHub limit', async () => {
-    const r = setup({ env: { NUTFIN_GITHUB_TOKEN: 'ghtok' } });
-    expect((await r.handle(get('/nutfin-api/update', JF_MEMBER_TOKEN))).status).toBe(403);
-    expect((await r.handle(post('/nutfin-api/update', { tag: 'v0.2.10' }, JF_MEMBER_TOKEN))).status).toBe(403);
-    expect((await r.handle(get('/nutfin-api/update', null))).status).toBe(401);
+    const r = setup({ env: { NUTTYFIN_GITHUB_TOKEN: 'ghtok' } });
+    expect((await r.handle(get('/nuttyfin-api/update', JF_MEMBER_TOKEN))).status).toBe(403);
+    expect((await r.handle(post('/nuttyfin-api/update', { tag: 'v0.2.10' }, JF_MEMBER_TOKEN))).status).toBe(403);
+    expect((await r.handle(get('/nuttyfin-api/update', null))).status).toBe(401);
     expect(r.gh()).toBe(0);
-    const ok = await r.handle(get('/nutfin-api/update'));
+    const ok = await r.handle(get('/nuttyfin-api/update'));
     expect(r.net.calls.find(c => c.url === GH)?.headers['authorization']).toBe('Bearer ghtok');
     expect(JSON.stringify(ok.body)).not.toContain('ghtok');
   });
 
   it('caches GitHub for 10 minutes; refresh=1 at most every 15 s', async () => {
     const r = setup();
-    await r.handle(get('/nutfin-api/update'));
-    await r.handle(get('/nutfin-api/update'));
+    await r.handle(get('/nuttyfin-api/update'));
+    await r.handle(get('/nuttyfin-api/update'));
     expect(r.gh()).toBe(1);
-    await r.handle(get('/nutfin-api/update', undefined, 'refresh=1'));
+    await r.handle(get('/nuttyfin-api/update', undefined, 'refresh=1'));
     expect(r.gh()).toBe(2);
     r.clock.t += 5000;
-    await r.handle(get('/nutfin-api/update', undefined, 'refresh=1'));
+    await r.handle(get('/nuttyfin-api/update', undefined, 'refresh=1'));
     expect(r.gh()).toBe(2); // too soon: the cached copy
     r.clock.t += 11_000;
-    await r.handle(get('/nutfin-api/update', undefined, 'refresh=1'));
+    await r.handle(get('/nuttyfin-api/update', undefined, 'refresh=1'));
     expect(r.gh()).toBe(3);
     r.clock.t += 10 * 60_000 + 1;
-    await r.handle(get('/nutfin-api/update'));
+    await r.handle(get('/nuttyfin-api/update'));
     expect(r.gh()).toBe(4);
   });
 
   it('GitHub trouble: the cached copy marked stale, else a clear 502', async () => {
     const r = setup({ status: 403 });
-    const bad = await r.handle(get('/nutfin-api/update'));
+    const bad = await r.handle(get('/nuttyfin-api/update'));
     expect(bad.status).toBe(502);
     expect((bad.body as { message: string }).message).toMatch(/Could not check GitHub for updates/);
     const r2 = setup();
-    await r2.handle(get('/nutfin-api/update'));
+    await r2.handle(get('/nuttyfin-api/update'));
     (r2 as unknown as { fail: (s?: number) => void }).fail(500);
     r2.clock.t += 11 * 60_000;
-    const stale = await r2.handle(get('/nutfin-api/update'));
+    const stale = await r2.handle(get('/nuttyfin-api/update'));
     expect(stale.status).toBe(200);
     expect(stale.body).toMatchObject({ stale: true, latest: { tag: 'v0.2.10' } });
   });
 
   it('not installed: enabled false with the reason; POST is a 503', async () => {
-    const r = setup({ env: { NUTFIN_UPDATE_DIR: join(root, 'missing') } });
-    const res = await r.handle(get('/nutfin-api/update'));
+    const r = setup({ env: { NUTTYFIN_UPDATE_DIR: join(root, 'missing') } });
+    const res = await r.handle(get('/nuttyfin-api/update'));
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ enabled: false, reason: NOT_INSTALLED, deployed: null, queued: false });
-    const p = await r.handle(post('/nutfin-api/update', { tag: 'v0.2.10' }));
+    const p = await r.handle(post('/nuttyfin-api/update', { tag: 'v0.2.10' }));
     expect(p.status).toBe(503);
     // GitHub being down too does not turn "not installed" into an error
-    const r2 = setup({ status: 500, env: { NUTFIN_UPDATE_DIR: join(root, 'missing') } });
-    expect((await r2.handle(get('/nutfin-api/update'))).body).toMatchObject({ enabled: false, latest: null });
+    const r2 = setup({ status: 500, env: { NUTTYFIN_UPDATE_DIR: join(root, 'missing') } });
+    expect((await r2.handle(get('/nuttyfin-api/update'))).body).toMatchObject({ enabled: false, latest: null });
   });
 
   it('POST queues a validated tag, written atomically with the signed-in name', async () => {
     const r = setup();
-    const res = await r.handle(post('/nutfin-api/update', { tag: 'v0.2.10', by: 'mallory', extra: '"; rm -rf /' }));
+    const res = await r.handle(post('/nuttyfin-api/update', { tag: 'v0.2.10', by: 'mallory', extra: '"; rm -rf /' }));
     expect(res.status).toBe(202);
     expect(res.body).toEqual({ queued: true });
     const files = await readdir(dir);
     expect(files).toEqual(['request.json']); // no .tmp left behind
     const req = JSON.parse(await readFile(join(dir, 'request.json'), 'utf8'));
     expect(req).toEqual({ tag: 'v0.2.10', by: 'Owner', at: new Date(r.clock.t).toISOString() });
-    const got = await r.handle(get('/nutfin-api/update'));
+    const got = await r.handle(get('/nuttyfin-api/update'));
     expect(got.body).toMatchObject({ queued: true, queuedTag: 'v0.2.10', stuck: false });
   });
 
   it('refuses unknown, malformed and filtered-out tags', async () => {
     const r = setup();
     for (const tag of ['v9.9.9', 'v0.3.0', 'v0.2.8', 'v0.2.6', '../../etc', 'v0.2.10\n', 42, undefined]) {
-      const res = await r.handle(post('/nutfin-api/update', { tag }));
+      const res = await r.handle(post('/nuttyfin-api/update', { tag }));
       expect(res.status, String(tag)).toBe(400);
     }
-    expect((await r.handle(post('/nutfin-api/update', null))).status).toBe(400);
+    expect((await r.handle(post('/nuttyfin-api/update', null))).status).toBe(400);
     expect(await readdir(dir)).toEqual([]);
   });
 
   it('409 while queued or running; queued over a minute is stuck', async () => {
     const r = setup();
-    expect((await r.handle(post('/nutfin-api/update', { tag: 'v0.2.10' }))).status).toBe(202);
-    const again = await r.handle(post('/nutfin-api/update', { tag: 'v0.2.5' }));
+    expect((await r.handle(post('/nuttyfin-api/update', { tag: 'v0.2.10' }))).status).toBe(202);
+    const again = await r.handle(post('/nuttyfin-api/update', { tag: 'v0.2.5' }));
     expect(again.status).toBe(409);
     expect(JSON.parse(await readFile(join(dir, 'request.json'), 'utf8')).tag).toBe('v0.2.10');
     r.clock.t += 61_000;
-    expect((await r.handle(get('/nutfin-api/update'))).body).toMatchObject({ queued: true, stuck: true });
+    expect((await r.handle(get('/nuttyfin-api/update'))).body).toMatchObject({ queued: true, stuck: true });
 
     await rm(join(dir, 'request.json')); // the updater picked it up
     await state({ deployed: 'v0.2.4', state: 'running', target: 'v0.2.10', message: 'Installing v0.2.10', startedAt: new Date().toISOString(), log: ['download'], helperRestarting: true });
-    const run = await r.handle(get('/nutfin-api/update'));
+    const run = await r.handle(get('/nuttyfin-api/update'));
     expect(run.body).toMatchObject({ queued: false, stuck: false, state: { state: 'running', target: 'v0.2.10', helperRestarting: true } });
-    expect((await r.handle(post('/nutfin-api/update', { tag: 'v0.2.10' }))).status).toBe(409);
+    expect((await r.handle(post('/nuttyfin-api/update', { tag: 'v0.2.10' }))).status).toBe(409);
     await state({ deployed: 'v0.2.4', state: 'rolled-back', target: 'v0.2.10', message: 'Rolled back' });
-    expect((await r.handle(post('/nutfin-api/update', { tag: 'v0.2.10' }))).status).toBe(202);
+    expect((await r.handle(post('/nuttyfin-api/update', { tag: 'v0.2.10' }))).status).toBe(202);
   });
 
   it('writeRequest never leaves a half file under the watched name', async () => {

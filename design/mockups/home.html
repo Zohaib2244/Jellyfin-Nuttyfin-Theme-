@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NutFin Home</title>
+<title>Nuttyfin Home</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@400;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -1419,7 +1419,7 @@ body[data-bg="beam"] .pagebg::after{ content:''; position:absolute; inset:-40px;
 <div class="pagebg" id="pagebg" aria-hidden="true"></div>
 
 <nav class="mock" id="mock" aria-label="Mockup controls (not part of the app)">
-  <b>NutFin v5</b>
+  <b>Nuttyfin v5</b>
   <a href="home.html" aria-current="page">Home</a>
   <a href="library.html">Library</a>
   <a href="whats-new.html">What's new</a>
@@ -1439,7 +1439,7 @@ body[data-bg="beam"] .pagebg::after{ content:''; position:absolute; inset:-40px;
 </nav>
 
 <aside class="rail" id="rail">
-  <button class="rbrand" type="button" aria-label="NutFin home"><span id="railBot"></span></button>
+  <button class="rbrand" type="button" aria-label="Nuttyfin home"><span id="railBot"></span></button>
   <nav class="nav" aria-label="Main">
     <button type="button" aria-current="page"><svg class="i"><use href="#i-home"/></svg><span class="lbl">Home</span></button>
     <button type="button" data-nav="library.html?page=movies"><svg class="i"><use href="#i-film"/></svg><span class="lbl">Movies</span></button>
@@ -1450,7 +1450,7 @@ body[data-bg="beam"] .pagebg::after{ content:''; position:absolute; inset:-40px;
 </aside>
 
 <header class="top" id="top">
-  <button class="brand" type="button" aria-label="NutFin home"><span id="logoBot"></span><span>Nut<em>Fin</em></span></button>
+  <button class="brand" type="button" aria-label="Nuttyfin home"><span id="logoBot"></span><span>Nut<em>Fin</em></span></button>
   <div class="toptabs" id="toptabs"></div>
   <div class="spacer"></div>
   <form class="tsearch" id="tsearch" role="search" autocomplete="off">
@@ -1538,7 +1538,7 @@ body[data-bg="beam"] .pagebg::after{ content:''; position:absolute; inset:-40px;
 <div class="pop" id="pmenu" role="dialog" aria-label="Profiles on this device" hidden></div>
 <!-- Page look -->
 <div class="pop" id="look" role="dialog" aria-labelledby="lookH" hidden></div>
-<!-- NutBot chat: grows out of the NutBot tile (bottom sheet on phones). Brain is a local mock of the NutFin helper service. -->
+<!-- NutBot chat: grows out of the NutBot tile (bottom sheet on phones). Brain is a local mock of the Nuttyfin helper service. -->
 <div class="nbc-scrim" id="nbcScrim" hidden></div>
 <section class="nbc" id="nbc" role="dialog" aria-modal="true" aria-labelledby="nbcH" hidden>
   <div class="nbc-grab" id="nbcGrab" aria-hidden="true"></div>
@@ -1998,15 +1998,15 @@ const say = m => { $('#live').textContent = ''; setTimeout(()=>$('#live').textCo
 
 /* ════════ State ════════ */
 const ST = {
-  pid: store.get('nutfin5-profile', null),
+  pid: store.get('nuttyfin5-profile', null),
   tod: 'auto',
-  kids: store.get('nutfin5-kids', true),
-  share: store.get('nutfin5-share', { sam:false, riz:true }),
-  homeAuto: store.get('nutfin5-homeauto', false),
-  theme: store.get('nutfin5-theme', 'auto'),
-  bg: store.get('nutfin6-bg', { sam:'beam', riz:'beam', home:'beam' }),
-  votes: store.get('nutfin5-votes', {}),
-  nightIn: store.get('nutfin5-nightin', { home:true }),
+  kids: store.get('nuttyfin5-kids', true),
+  share: store.get('nuttyfin5-share', { sam:false, riz:true }),
+  homeAuto: store.get('nuttyfin5-homeauto', false),
+  theme: store.get('nuttyfin5-theme', 'auto'),
+  bg: store.get('nuttyfin6-bg', { sam:'beam', riz:'beam', home:'beam' }),
+  votes: store.get('nuttyfin5-votes', {}),
+  nightIn: store.get('nuttyfin5-nightin', { home:true }),
   kept: {}, metoo: {}, remind: {}, shortPick: null,
 };
 let needWho = false; /* true until someone picks a profile on a shared device */
@@ -2610,7 +2610,7 @@ function tvEps(){
 const avail = id => { const d = DEFMAP[id]; if (['night','house','pick'].includes(id)) return false; return !d.who || d.who.includes(P().id); };
 function freshLayout(pid){ const L = LDEF[pid]; return { order:[...new Set([...L.order, ...DEF.filter(d=>!d.who || d.who.includes(pid)).map(d=>d.id)])], hidden:L.hidden.filter(id=>!TILE_SECTION[id]), size:{...L.size} }; }
 function loadLayout(pid){
-  const base = freshLayout(pid), s = store.get('nutfin7-layout-'+pid, null);
+  const base = freshLayout(pid), s = store.get('nuttyfin7-layout-'+pid, null);
   if (!s || !Array.isArray(s.order)) return base;
   const ok = DEF.filter(d=>!d.who || d.who.includes(pid)).map(d=>d.id);
   const order = s.order.filter(id=>ok.includes(id)), hidden = (s.hidden||[]).filter(id=>ok.includes(id));
@@ -2632,7 +2632,7 @@ SECTIONS.forEach(k=>SECTION_TILES[k].forEach(id=>{ if (TILE_SECTION[id]) console
 const sectionFromUrl = () => { const h = decodeURIComponent(location.hash.slice(1)), q = new URLSearchParams(location.search).get('section'); return SECTIONS.includes(h) ? h : SECTIONS.includes(q) ? q : 'home'; };
 let activeSection = sectionFromUrl();
 let S = null;
-const save = () => store.set('nutfin7-layout-'+P().id, S);
+const save = () => store.set('nuttyfin7-layout-'+P().id, S);
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-section-link],[data-nav]');if(!b)return;if(b.dataset.nav){location.href=b.dataset.nav;return}
   if(arranging)setArrange(false);selectSection(b.dataset.sectionLink,{animate:true,reveal:true});
@@ -2949,9 +2949,9 @@ board.addEventListener('click', e=>{
   const sh = t.closest('[data-short]');
   if (sh){ ST.shortPick = +sh.dataset.short; rerender('short'); $(`[data-short="${sh.dataset.short}"]`, board)?.focus(); return; }
   const v = t.closest('[data-vote]');
-  if (v){ const id = v.dataset.vote; ST.votes[P().id] = ST.votes[P().id]===id ? null : id; store.set('nutfin5-votes', ST.votes); rerender('night'); $(`[data-vote="${id}"]`, board)?.focus(); say(ST.votes[P().id] ? `Voted for ${nameOf(id)}.` : 'Vote removed.'); return; }
-  if (t.closest('#nightIn')){ ST.nightIn[P().id] = !ST.nightIn[P().id]; store.set('nutfin5-nightin', ST.nightIn); rerender('night'); $('#nightIn')?.focus(); if (ST.nightIn[P().id]) toast("You're in for Friday. NutBot will remind you at 7:30.", 'popcorn'); return; }
-  if (t.closest('[data-share]')){ ST.share[P().id] = !ST.share[P().id]; store.set('nutfin5-share', ST.share); rerender('house'); rerender('asked'); $('[data-share]', board)?.focus(); say(ST.share[P().id] ? 'Sharing with the house.' : 'Your watching is private.'); return; }
+  if (v){ const id = v.dataset.vote; ST.votes[P().id] = ST.votes[P().id]===id ? null : id; store.set('nuttyfin5-votes', ST.votes); rerender('night'); $(`[data-vote="${id}"]`, board)?.focus(); say(ST.votes[P().id] ? `Voted for ${nameOf(id)}.` : 'Vote removed.'); return; }
+  if (t.closest('#nightIn')){ ST.nightIn[P().id] = !ST.nightIn[P().id]; store.set('nuttyfin5-nightin', ST.nightIn); rerender('night'); $('#nightIn')?.focus(); if (ST.nightIn[P().id]) toast("You're in for Friday. NutBot will remind you at 7:30.", 'popcorn'); return; }
+  if (t.closest('[data-share]')){ ST.share[P().id] = !ST.share[P().id]; store.set('nuttyfin5-share', ST.share); rerender('house'); rerender('asked'); $('[data-share]', board)?.focus(); say(ST.share[P().id] ? 'Sharing with the house.' : 'Your watching is private.'); return; }
   const mt = t.closest('[data-metoo]');
   if (mt){ const key = mt.dataset.metoo; ST.metoo[key] = !ST.metoo[key]; rerender('asked'); $(`[data-metoo="${key}"]`, board)?.focus(); return; }
   const ap = t.closest('[data-approve]');
@@ -3101,9 +3101,9 @@ $('#who').addEventListener('keydown', e=>{
 $('#who').addEventListener('click', e=>{
   const c = e.target.closest('[data-pick]');
   if (c){ choose(c.dataset.pick); return; }
-  if (e.target.closest('[data-addprof]') || e.target.closest('#whoManage')){ toast('Sign in with another NutFin account to remember it on this device.', 'userplus'); return; }
+  if (e.target.closest('[data-addprof]') || e.target.closest('#whoManage')){ toast('Sign in with another Nuttyfin account to remember it on this device.', 'userplus'); return; }
   const a = e.target.closest('#whoAuto');
-  if (a){ ST.homeAuto = !ST.homeAuto; store.set('nutfin5-homeauto', ST.homeAuto); a.setAttribute('aria-checked', ST.homeAuto); }
+  if (a){ ST.homeAuto = !ST.homeAuto; store.set('nuttyfin5-homeauto', ST.homeAuto); a.setAttribute('aria-checked', ST.homeAuto); }
 });
 function choose(id){
   const p = PROFILES[id];
@@ -3145,7 +3145,7 @@ $('#pin').addEventListener('click', e=>{ if (e.target.id==='pin') pinKey('x'); }
 
 function switchTo(id){
   needWho = false;
-  ST.pid = id; store.set('nutfin5-profile', id);
+  ST.pid = id; store.set('nuttyfin5-profile', id);
   nbReset(true);
   keepIdx = 0; heroRec = -1; pickIdx = 0; lineIdx = Math.floor(Math.random()*4); headIdx = Math.floor(Math.random()*3); tvDay = dayIdx(); ST.shortPick = null;
   S = loadLayout(id);
@@ -3202,9 +3202,9 @@ $('#pmenu').addEventListener('click', e=>{
 });
 document.addEventListener('click', e=>{
   const k = e.target.closest('[data-kids]');
-  if (k){ ST.kids = !ST.kids; store.set('nutfin5-kids', ST.kids); $$('[data-kids]').forEach(b=>b.setAttribute('aria-checked', ST.kids)); rebuildContent(); toast(ST.kids ? 'Kids-safe on. Only family titles show.' : 'Kids-safe off. Everything shows.', 'shield'); return; }
+  if (k){ ST.kids = !ST.kids; store.set('nuttyfin5-kids', ST.kids); $$('[data-kids]').forEach(b=>b.setAttribute('aria-checked', ST.kids)); rebuildContent(); toast(ST.kids ? 'Kids-safe on. Only family titles show.' : 'Kids-safe off. Everything shows.', 'shield'); return; }
   const s = e.target.closest('#pmenu [data-share]');
-  if (s){ ST.share[P().id] = !ST.share[P().id]; store.set('nutfin5-share', ST.share); renderMenu(); $('#pmenu [data-share]').focus(); rerender('house'); rerender('asked'); return; }
+  if (s){ ST.share[P().id] = !ST.share[P().id]; store.set('nuttyfin5-share', ST.share); renderMenu(); $('#pmenu [data-share]').focus(); rerender('house'); rerender('asked'); return; }
   if (e.target.closest('[data-look]')){ const tr = e.target.closest('[data-look]'); renderLook(); openPop($('#look'), popOpen && popOpen.id==='pmenu' ? $('#avatarBtn') : tr); return; }
   if (popOpen && !popOpen.contains(e.target) && !e.target.closest('#avatarBtn, #whoChip, [data-look]')) closePops();
 });
@@ -3255,7 +3255,7 @@ function renderLook(){
 }
 $('#look').addEventListener('click', e=>{
   const b = e.target.closest('[data-bg]');
-  if (b){ ST.bg[P().id] = b.dataset.bg; store.set('nutfin6-bg', ST.bg); renderBg(); $$('[data-bg]', $('#look')).forEach(x=>x.setAttribute('aria-checked', x===b)); say(`Background: ${b.textContent.trim()}`); return; }
+  if (b){ ST.bg[P().id] = b.dataset.bg; store.set('nuttyfin6-bg', ST.bg); renderBg(); $$('[data-bg]', $('#look')).forEach(x=>x.setAttribute('aria-checked', x===b)); say(`Background: ${b.textContent.trim()}`); return; }
   const t = e.target.closest('[data-theme-set]');
   if (t){ setTheme(t.dataset.themeSet); $$('[data-theme-set]', $('#look')).forEach(x=>x.setAttribute('aria-checked', x===t)); return; }
   if (e.target.closest('[data-lookx]')){ const tr = popTrigger; closePops(); tr?.focus(); }
@@ -3270,7 +3270,7 @@ $('#look').addEventListener('keydown', e=>{
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function effTheme(){ return ST.theme==='auto' ? (darkMQ.matches ? 'dark' : 'light') : ST.theme; }
 function setTheme(t){
-  ST.theme = t; store.set('nutfin5-theme', t);
+  ST.theme = t; store.set('nuttyfin5-theme', t);
   const root = document.documentElement;
   if (t==='auto') delete root.dataset.theme; else root.dataset.theme = t;
   const eff = effTheme(); root.dataset.eff = eff;
@@ -3332,7 +3332,7 @@ $('#mDemo').addEventListener('click', demo);
 
 $('#mPhone').addEventListener('click', ()=>{
   const wrap = document.createElement('div'); wrap.className = 'phone'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-modal','true'); wrap.setAttribute('aria-label','Phone preview');
-  wrap.innerHTML = `<div class="frame"><iframe title="NutFin home on a phone" src="${location.pathname.split('/').pop() || 'home.html'}?frame=1&tod=${ST.tod}${activeSection==='home'?'':'#'+activeSection}"></iframe><button class="iconbtn close" type="button" aria-label="Close phone preview">${ic('x')}</button></div>`;
+  wrap.innerHTML = `<div class="frame"><iframe title="Nuttyfin home on a phone" src="${location.pathname.split('/').pop() || 'home.html'}?frame=1&tod=${ST.tod}${activeSection==='home'?'':'#'+activeSection}"></iframe><button class="iconbtn close" type="button" aria-label="Close phone preview">${ic('x')}</button></div>`;
   const close = ()=>{ wrap.remove(); removeEventListener('keydown', esc1); $('#mPhone').focus(); };
   const esc1 = e=>{ if (e.key==='Escape') close(); };
   wrap.addEventListener('click', e=>{ if (e.target===wrap || e.target.closest('.close')) close(); });
@@ -3341,7 +3341,7 @@ $('#mPhone').addEventListener('click', ()=>{
 });
 
 /* ════════ NutBot chat ════════
-   Real app: an LLM behind the NutFin helper service, with tools search_library, search_requestable,
+   Real app: an LLM behind the Nuttyfin helper service, with tools search_library, search_requestable,
    request, play and get_watch_history. Here a deterministic local matcher stands in for the brain,
    over the real catalog below. Profiles are respected: kids-safe on Home filters every answer. */
 /* id -> [genre letters, first line of the Jellyfin overview] */
@@ -3939,7 +3939,7 @@ addEventListener('resize', ()=>{ if (!nbEl.hidden) nbPlace(); });
 })();
 
 /* ════════ Boot ════════ */
-if (localStorage.getItem('nutfin5-profile') === JSON.stringify('home')) localStorage.removeItem('nutfin5-profile');
+if (localStorage.getItem('nuttyfin5-profile') === JSON.stringify('home')) localStorage.removeItem('nuttyfin5-profile');
 const qs = new URLSearchParams(location.search);
 if (qs.has('frame')) document.documentElement.classList.add('framed');
 if (qs.get('tod') && SLOTMAP[qs.get('tod')]){ ST.tod = qs.get('tod'); mTod.value = ST.tod; }

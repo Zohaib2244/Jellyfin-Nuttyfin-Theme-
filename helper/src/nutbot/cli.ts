@@ -11,13 +11,13 @@ import { join } from 'node:path';
 import type { Config } from '../config.ts';
 import { CliError, type CliRun, type RunCli } from '../core.ts';
 
-/** Environment variables the CLI may see. Everything else (all NUTFIN_* keys, tokens) is left out. */
+/** Environment variables the CLI may see. Everything else (all NUTTYFIN_* keys, tokens) is left out. */
 const ENV_ALLOW = /^(PATH|HOME|USER|LOGNAME|LANG|LC_[A-Z]+|TERM|TMPDIR|XDG_[A-Z_]+|SSL_CERT_[A-Z]+|NODE_EXTRA_CA_CERTS|HTTPS?_PROXY|NO_PROXY|ANTHROPIC_[A-Z_]+|CLAUDE_[A-Z_]+|CODEX_[A-Z_]+|OPENAI_[A-Z_]+)$/i;
 const MAX_OUT = 1_000_000;
 
 export function cliEnv(source: NodeJS.ProcessEnv, cfg: Pick<Config, 'cliConfigDir'>): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(source)) if (v !== undefined && ENV_ALLOW.test(k) && !/^NUTFIN_/i.test(k)) out[k] = v;
+  for (const [k, v] of Object.entries(source)) if (v !== undefined && ENV_ALLOW.test(k) && !/^NUTTYFIN_/i.test(k)) out[k] = v;
   if (cfg.cliConfigDir) out['CLAUDE_CONFIG_DIR'] = cfg.cliConfigDir;
   return out;
 }
