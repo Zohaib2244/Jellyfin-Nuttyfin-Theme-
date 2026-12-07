@@ -98,3 +98,8 @@ From now on releases come from GitHub Actions (`.github/workflows/release.yml`):
 button in the account menu (admins only), which runs `nuttyfin-update.service` (`scripts/deploy.sh`) on this server.
 New release folders are named after the tag (`releases/v0.1.3`); the manual "Updating" steps above still work but
 are no longer needed.
+
+Applied 7 December 2026: Caddy's helper route is now `@helper path /nuttyfin-api/* /nutfin-api/*` (old address kept for
+TV app builds and open tabs; backup ~/temp/archive/2026-12-07/Caddyfile.before-nuttyfin-api), and updater setup steps
+1–4 (state folder, /opt/nuttyfin/updater, nuttyfin-update.path enabled, helper drop-in update.conf). The live helper
+was not restarted; it picks up the drop-in and the /nuttyfin-api prefix on the first install (SETUP.md step 7).

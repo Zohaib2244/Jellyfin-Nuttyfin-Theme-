@@ -18,6 +18,9 @@ helper), `nuttyfin-update.env.example` (optional alerts). The script itself is `
 
 ## Steps (run from ~/dev/nuttyfin)
 
+Steps 1–4 were applied on 7 December 2026 (and tested with a dummy request: the path unit fires, the boxed
+service runs and rejects it). Steps 6–8 are left.
+
 1. **State folder** (the helper writes requests, the updater writes state):
    ```bash
    sudo install -d -m 2770 -o root -g nutmag2469 /var/lib/nuttyfin-update
@@ -45,6 +48,12 @@ helper), `nuttyfin-update.env.example` (optional alerts). The script itself is `
    sudo /opt/nuttyfin/updater/deploy.sh v0.1.0
    ```
    This installs the site and the new helper (restarting it). From now on use the button.
+8. **Rename the helper's settings** to the new spelling (the new helper reads both, so this can wait):
+   ```bash
+   sudo cp /etc/nuttyfin-helper.env ~/temp/archive/nuttyfin-helper.env.before-rename
+   sudo sed -i 's/^NUTFIN_/NUTTYFIN_/' /etc/nuttyfin-helper.env
+   sudo systemctl restart nuttyfin-helper
+   ```
 
 ## Day to day
 
