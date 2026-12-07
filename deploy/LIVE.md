@@ -90,3 +90,11 @@ Release `20261206-072641-7b70942` (previous: `20261203-191246-c5e1483`). Static 
 Contents: subtitle find/upload (Details and player), player time widget top right, Netflix-style pause screen, watched-films
 setting (Keep / Mark / Remove for Recently added and Explore) with the Seen band, pixel-grid placeholders, Recently added
 arrivals line, New to request tile, Your shows in Explore. Built from a clean export of the commit.
+
+## 7 December 2026: CI/CD and the in-app Update button (set up by hand, see deploy/updater/SETUP.md)
+
+From now on releases come from GitHub Actions (`.github/workflows/release.yml`): every push to main that passes
+`scripts/check.sh` becomes a GitHub release `vX.Y.Z` with `nuttyfin-vX.Y.Z.tar.gz`. Installing one is the Update
+button in the account menu (admins only), which runs `nuttyfin-update.service` (`scripts/deploy.sh`) on this server.
+New release folders are named after the tag (`releases/v0.1.3`); the manual "Updating" steps above still work but
+are no longer needed.

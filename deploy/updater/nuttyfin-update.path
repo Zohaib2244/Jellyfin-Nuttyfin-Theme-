@@ -1,0 +1,10 @@
+# Starts the updater when the helper drops request.json (the owner pressed Update in the app). See SETUP.md.
+[Unit]
+Description=Watch for a Nuttyfin update request
+
+[Path]
+PathExists=/var/lib/nuttyfin-update/request.json
+Unit=nuttyfin-update.service
+
+[Install]
+WantedBy=paths.target

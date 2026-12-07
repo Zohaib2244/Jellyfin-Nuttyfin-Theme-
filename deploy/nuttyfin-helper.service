@@ -34,6 +34,8 @@ ProtectHome=read-only
 # permission error, this is the list to extend (or set NUTFIN_CLI_CONFIG_DIR to a folder you made for it).
 ReadWritePaths=/home/nutmag2469/.claude /home/nutmag2469/.cache /home/nutmag2469/.config
 ReadWritePaths=-/home/nutmag2469/.claude.json
+# In-app updates: request.json goes here, the updater's state.json is read from here (deploy/updater/SETUP.md).
+ReadWritePaths=-/var/lib/nuttyfin-update
 ReadOnlyPaths=/mnt/nuttyfin
 InaccessiblePaths=/mnt/nuttyd /opt/docker
 ProtectKernelTunables=yes

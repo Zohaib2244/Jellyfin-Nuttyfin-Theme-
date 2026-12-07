@@ -1,0 +1,33 @@
+# Runs scripts/check.sh on pushes to other branches and on PRs. main is checked by release.yml, which then
+# publishes the release; installing it stays a button press in the app (or scripts/deploy.sh by hand).
+name: check
+
+on:
+  push:
+    branches-ignore: [main]
+    tags-ignore: ["**"]
+  pull_request:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Install whatever scripts/check.sh needs.
+      - run: |
+          if [ -x scripts/setup.sh ]; then scripts/setup.sh
+          elif [ -f package-lock.json ]; then npm ci --no-audit --no-fund
+          fi
+      - run: scripts/check.sh

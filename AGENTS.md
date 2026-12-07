@@ -19,3 +19,11 @@ Read first: `PLAN.md` (architecture, phases), `docs/DESIGN-RULES.md` (owner's st
 - Icons are inline SVG only (unicode glyphs render as boxes on this setup). Fonts are self-hosted via @fontsource (no Google Fonts requests).
 - Phones matter: every screen must work at 360px wide with no horizontal page scroll.
 - Verify before saying done: `npm run typecheck && npm test && npm run build`, plus a real-browser check (Playwright is installed at /home/nutmag2469/.local/share/playwright-kit, chromium under ~/.cache/ms-playwright) at 1440x900 and 390x844 with screenshots you actually look at. Report what you did NOT verify.
+
+## Releases (release-kit)
+- `scripts/check.sh` is the gate; it must pass before you finish.
+- `scripts/release.sh` and `scripts/deploy.sh` are the owner's: agents never run them, never push tags, never deploy.
+- Pipeline: a push to main runs `.github/workflows/release.yml` (check → next vX.Y.Z → GitHub release with the bundle from
+  `scripts/package.sh`). `scripts/deploy.sh` is the server updater the in-app Update button triggers (deploy/updater/).
+  Keep `/version.json` and the bundle layout (VERSION, web/, helper/, updater/) stable: the updater depends on them.
+- `scripts/notify.sh` and `scripts/release-page.sh` are shared helpers from the release-hub kit (`release-kit update`); don't edit them here.

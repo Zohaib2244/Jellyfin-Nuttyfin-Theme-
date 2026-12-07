@@ -1,0 +1,99 @@
+# Push to main = a new release. CI runs the gate (scripts/check.sh), picks the next version, builds the bundle
+# (scripts/package.sh) and publishes a GitHub release with it attached. Nothing is deployed here: the owner sees
+# "Update available" in Nuttyfin's account menu and presses Update, which makes the server's updater install it.
+#
+#   push to main                  -> next patch (v0.1.4 -> v0.1.5); v0.1.0 if there are no tags yet
+#   scripts/release.sh minor      -> pushes tag v0.2.0; this workflow builds and attaches the bundle for it
+#   "[skip release]" in the last commit message, or only docs changed -> checked, not released
+name: release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+    paths-ignore: ["docs/**", "design/**", "**/*.md", "deploy/**"]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NTFY_URL: ${{ secrets.NTFY_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: scripts/check.sh
+
+      - name: Pick the version
+        id: ver
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          HEAD_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet --tags --force origin
+          latest() { git tag --merged HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true; }
+          if [ "$REF_TYPE" = tag ]; then
+            tag=$REF_NAME
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a release tag: $tag"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; }
+            git merge-base --is-ancestor "$tag" origin/main || { echo "::error::$tag is not on main"; exit 1; }
+            prev=$(git tag --merged "$tag^" --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
+          else
+            case "$HEAD_MSG" in *"[skip release]"*) echo "skip=1" >> "$GITHUB_OUTPUT"; echo "skipped by commit message"; exit 0 ;; esac
+            here=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
+            if [ -n "$here" ]; then echo "HEAD is already $here (the tag push builds it)"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+            prev=$(latest)
+            if [ -z "$prev" ]; then tag=v0.1.0; else
+              IFS=. read -r ma mi pa <<< "${prev#v}"; tag="v$ma.$mi.$((pa + 1))"
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
+          echo "release $tag (previous: ${prev:-none})"
+
+      - name: Build the bundle
+        if: steps.ver.outputs.skip != '1'
+        run: scripts/package.sh "${{ steps.ver.outputs.tag }}"
+
+      - name: Publish the release
+        if: steps.ver.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          PREV: ${{ steps.ver.outputs.prev }}
+        run: |
+          set -euo pipefail
+          range=${PREV:+$PREV..}HEAD
+          { git log --no-merges --format='- %s' "$range" | head -60
+            [ -n "$PREV" ] && printf '\nChanges since %s.\n' "$PREV"; true; } > notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "Nuttyfin $TAG" --notes-file notes.md
+          fi
+          echo "### Released $TAG" >> "$GITHUB_STEP_SUMMARY"
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Optional phone alert. Set the repo secrets NTFY_URL (full topic URL reachable from the internet) and NTFY_TOKEN.
+      - name: Alert
+        if: steps.ver.outputs.skip != '1' && env.NTFY_URL != ''
+        env:
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          curl -fsS -m 10 -o /dev/null -H "Authorization: Bearer $NTFY_TOKEN" -H "Title: Nuttyfin $TAG released" \
+            -H "Tags: package" -d "Open Nuttyfin > account menu > Update to install it." "$NTFY_URL" || true

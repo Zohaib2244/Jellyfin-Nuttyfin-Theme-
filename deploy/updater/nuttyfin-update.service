@@ -1,0 +1,35 @@
+# Installs the Nuttyfin release named in /var/lib/nuttyfin-update/request.json (written by the helper when the owner
+# presses Update). One run per request, then it exits. See SETUP.md and scripts/deploy.sh in the repo.
+#
+# Runs as root because it swaps root-owned release folders and restarts nuttyfin-helper.service, and it is boxed in
+# to exactly that: the whole system read-only except the three folders it updates, no home folders, no new privileges.
+# It only ever downloads nuttyfin-<tag>.tar.gz from the project's GitHub releases and checks it against SHA256SUMS.
+[Unit]
+Description=Nuttyfin updater (installs the release picked in the app)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nuttyfin/updater/deploy.sh --request
+TimeoutStartSec=6min
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/docker/infra/caddy/data/nuttyfin /opt/nuttyfin /var/lib/nuttyfin-update
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+MemoryMax=300M
