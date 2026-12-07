@@ -4,7 +4,7 @@
  * `?nohelper=1` pretends the service is not installed, to see the silent fallbacks.
  */
 import type {
-  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, DeleteStepResult, HelperApi, HelperHealth, NutbotPick, NutbotReply, NutbotTurn, UserStats,
+  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, DeleteStepResult, HelperApi, HelperHealth, NutbotPick, NutbotReply, NutbotTurn, UpdateCheck, UpdateInfo, UpdateStartResult, UserStats,
 } from './desk-types';
 import { ApiError } from './http';
 import type { Episode, Title } from './types';
@@ -79,7 +79,11 @@ export function createDemoHelper(ctx: DemoHelperCtx): HelperApi {
     return { reply: `Here is what I would put on, thinking about "${last.slice(0, 60)}". The first two are ready to play. I added one more you could ask for.`, picks };
   };
 
+  const updates = createDemoUpdates(ctx);
+
   return {
+    updateStatus: updates.status,
+    updateStart: updates.start,
     available: async () => !off(),
     health: async () => (off() ? null : health),
     calendar: async (): Promise<CalendarEntry[]> => {
@@ -131,6 +135,84 @@ export function createDemoHelper(ctx: DemoHelperCtx): HelperApi {
     deleteExecute: async input => {
       if (!ctx.isAdmin()) throw new ApiError(403, 'forbidden', 'Admin only');
       return execute(input);
+    },
+  };
+}
+
+/**
+ * A believable updater for ?demo=1. The server "runs" v0.2.3; v0.2.4 and v0.2.5 are out. "Update now" walks
+ * queued -> running (log lines arrive, the helper "restarts" for a moment so GETs fail) -> ok over about eight seconds.
+ * ?upd=off (updater not installed), ?upd=none (up to date), ?upd=fail (rolls back), ?upd=stuck (path unit off) show the rest.
+ */
+function createDemoUpdates(ctx: DemoHelperCtx): { status: NonNullable<HelperApi['updateStatus']>; start: NonNullable<HelperApi['updateStart']> } {
+  const mode = (): string => (typeof location !== 'undefined' ? new URLSearchParams(location.search).get('upd') ?? '' : '');
+  const day = 864e5;
+  const RELEASES = [
+    { tag: 'v0.2.5', publishedAt: new Date(Date.now() - 0.2 * day).toISOString(), notes: 'feat: update the app from the account menu\nfeat: a polite "Nuttyfin was updated" note for everyone\nfix: the Ends at label no longer jumps on seek' },
+    { tag: 'v0.2.4', publishedAt: new Date(Date.now() - 2 * day).toISOString(), notes: 'feat: find or upload subtitles from Details\nfix: Continue watching keeps its place after the player closes' },
+    { tag: 'v0.2.3', publishedAt: new Date(Date.now() - 6 * day).toISOString(), notes: 'feat: pause screen' },
+  ];
+  let deployed = mode() === 'none' ? 'v0.2.5' : 'v0.2.3';
+  let run: { tag: string; t0: number } | null = null;
+  let last: { state: UpdateInfo['state']['state']; target: string | null; message: string; finishedAt: string | null; log: string[] } = { state: 'idle', target: null, message: '', finishedAt: null, log: [] };
+  const STEPS = ['Downloading nuttyfin-TAG.tar.gz', 'Checking the checksum', 'Unpacking into releases/TAG', 'Switching current -> TAG', 'Restarting the helper', 'Health check: /version.json says TAG'];
+
+  const snapshot = (): UpdateInfo => {
+    const now = Date.now();
+    let queued = false;
+    let stuck = false;
+    let restarting = false;
+    let state = last;
+    let startedAt: string | null = null;
+    if (run) {
+      const t = now - run.t0;
+      startedAt = new Date(run.t0 + 1500).toISOString();
+      if (mode() === 'stuck') { queued = true; stuck = t > 6000; }
+      else if (t < 1500) queued = true;
+      else {
+        const steps = Math.min(STEPS.length, Math.floor((t - 1500) / 900) + 1);
+        const log = STEPS.slice(0, steps).map(l => l.replaceAll('TAG', run?.tag ?? ''));
+        restarting = steps === 5;
+        if (steps === STEPS.length && t > 1500 + STEPS.length * 900) {
+          const fail = mode() === 'fail';
+          last = fail
+            ? { state: 'rolled-back', target: run.tag, message: `The health check failed, so ${deployed} was put back.`, finishedAt: new Date().toISOString(), log: [...log.slice(0, 5), 'Health check failed: /version.json did not answer', `Rolled back to ${deployed}`] }
+            : { state: 'ok', target: run.tag, message: `Installed ${run.tag}.`, finishedAt: new Date().toISOString(), log: [...log, 'Done'] };
+          if (!fail) deployed = run.tag;
+          run = null;
+          state = last;
+        } else state = { state: 'running', target: run.tag, message: `Installing ${run.tag}`, finishedAt: null, log };
+      }
+    }
+    const pending = RELEASES.filter(r => (Number(r.tag.split('.')[2]) > Number(deployed.split('.')[2])));
+    const latest = RELEASES[0];
+    return {
+      enabled: true, deployed, current: deployed,
+      latest: latest ? { tag: latest.tag, publishedAt: latest.publishedAt, url: `https://github.com/example/nuttyfin/releases/tag/${latest.tag}` } : null,
+      available: pending.length > 0, pending,
+      state: { state: state.state, target: state.target, message: state.message, startedAt, finishedAt: state.finishedAt, log: state.log, helperRestarting: restarting },
+      queued, queuedTag: queued ? run?.tag ?? null : null, stuck, checkedAt: new Date(now - 4 * 60_000).toISOString(),
+    };
+  };
+
+  return {
+    status: async ({ refresh }): Promise<UpdateCheck> => {
+      if (off()) return { kind: 'off' };
+      if (!ctx.isAdmin()) return { kind: 'forbidden' };
+      await sleep(refresh ? 600 : 250);
+      if (mode() === 'off') return { kind: 'ok', info: { ...snapshot(), enabled: false, reason: "The updater isn't installed on the server yet", deployed: null } };
+      const info = snapshot();
+      if (info.state.helperRestarting) return { kind: 'error', message: 'The helper answered 502' }; // the helper is restarting
+      return { kind: 'ok', info };
+    },
+    start: async (tag): Promise<UpdateStartResult> => {
+      if (!ctx.isAdmin()) return { ok: false, status: 403, message: 'Only the server owner can do that' };
+      await sleep(300);
+      if (mode() === 'off') return { ok: false, status: 503, message: "The updater isn't installed on the server yet" };
+      if (run) return { ok: false, status: 409, message: 'An update is already queued' };
+      if (!RELEASES.some(r => r.tag === tag)) return { ok: false, status: 400, message: `${tag} is not a release that can be installed` };
+      run = { tag, t0: Date.now() };
+      return { ok: true };
     },
   };
 }

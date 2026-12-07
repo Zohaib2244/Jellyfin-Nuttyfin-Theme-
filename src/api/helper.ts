@@ -6,9 +6,9 @@
  */
 import { currentAuthHeader } from './auth';
 import type {
-  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, HelperApi, HelperHealth, NutbotReply, NutbotTurn, TvRelease, UserStats,
+  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, HelperApi, HelperHealth, NutbotReply, NutbotTurn, TvRelease, UpdateCheck, UpdateInfo, UpdateStartResult, UserStats,
 } from './desk-types';
-import { createHttp, type Http } from './http';
+import { ApiError, createHttp, type Http } from './http';
 import { tabStore } from '../lib/storage';
 
 export const HELPER_BASE = '/nutfin-api';
@@ -89,4 +89,39 @@ export class HelperClient implements HelperApi {
   deleteExecute(input: { jellyfinId: string; mode: DeleteMode; confirm: string; dryRun?: boolean }): Promise<DeleteResult> {
     return this.http<DeleteResult>('/delete/execute', { method: 'POST', body: input, timeoutMs: 120_000 });
   }
+
+  /* Self-update (owner only). Not gated on health(): while the updater restarts the helper, health would be cached as
+     "down" for ten minutes, and the Updates page has to keep polling through that. */
+  async updateStatus(q: { current?: string; refresh?: boolean }): Promise<UpdateCheck> {
+    try {
+      const r = await this.http<UpdateInfo>('/update', { query: { current: q.current, refresh: q.refresh ? 1 : undefined }, timeoutMs: 20_000 });
+      return r && typeof r.enabled === 'boolean' && r.state && Array.isArray(r.pending) ? { kind: 'ok', info: r } : { kind: 'off' };
+    } catch (e) { return updateFailure(e); }
+  }
+
+  async updateStart(tag: string): Promise<UpdateStartResult> {
+    try {
+      await this.http<{ queued: boolean }>('/update', { method: 'POST', body: { tag }, timeoutMs: 20_000 });
+      return { ok: true };
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0;
+      return { ok: false, status, message: messageOf(e) ?? 'Could not reach the helper' };
+    }
+  }
+}
+
+const messageOf = (e: unknown): string | null => {
+  const b = e instanceof ApiError ? (e.body as { message?: unknown } | undefined) : undefined;
+  return typeof b?.message === 'string' && b.message ? b.message : null;
+};
+
+/** 403 = not the owner (ask once, then never again), 404 = no helper / an older one, anything else = try again later. */
+export function updateFailure(e: unknown): UpdateCheck {
+  if (e instanceof ApiError) {
+    if (e.status === 403) return { kind: 'forbidden' };
+    if (e.status === 404 || e.status === 405) return { kind: 'off' };
+    return { kind: 'error', message: messageOf(e) ?? (e.status === 0 ? 'Could not reach the helper' : `The helper answered ${e.status}`) };
+  }
+  if (e instanceof SyntaxError) return { kind: 'off' }; // a static host answered with index.html
+  return { kind: 'error', message: 'Could not reach the helper' };
 }

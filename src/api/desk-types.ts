@@ -349,4 +349,42 @@ export interface HelperApi {
   /** Admin only. */
   deletePlan(jellyfinId: string): Promise<DeletePlan>;
   deleteExecute(input: { jellyfinId: string; mode: DeleteMode; confirm: string; dryRun?: boolean }): Promise<DeleteResult>;
+  /** Owner only: web app self-update status (never throws). Optional so small test fakes need not implement it. */
+  updateStatus?(q: { current?: string; refresh?: boolean }): Promise<UpdateCheck>;
+  /** Owner only: queue a release for the updater (never throws). */
+  updateStart?(tag: string): Promise<UpdateStartResult>;
 }
+
+/* ── web app self-update (helper GET/POST /update) ── */
+export type UpdateRunState = 'idle' | 'running' | 'ok' | 'failed' | 'rolled-back';
+export interface UpdateRunInfo {
+  state: UpdateRunState; target: string | null; message: string;
+  startedAt: string | null; finishedAt: string | null; log: string[]; helperRestarting: boolean;
+}
+export interface UpdateInfo {
+  enabled: boolean;
+  reason?: string;
+  /** what the updater last installed (null: never updated through the updater) */
+  deployed: string | null;
+  /** what the helper compared with: deployed, else the ?current the app sent */
+  current?: string | null;
+  latest: { tag: string; publishedAt: string | null; url: string } | null;
+  available: boolean;
+  /** releases newer than the current one, newest first; notes are plain lines */
+  pending: Array<{ tag: string; publishedAt: string | null; notes: string }>;
+  state: UpdateRunInfo;
+  queued: boolean;
+  queuedTag?: string | null;
+  stuck: boolean;
+  /** when GitHub was last read */
+  checkedAt?: string | null;
+  /** GitHub did not answer: this is the last good copy */
+  stale?: boolean;
+}
+export type UpdateCheck =
+  | { kind: 'ok'; info: UpdateInfo }
+  | { kind: 'forbidden' }
+  /** no helper, or one without the update route */
+  | { kind: 'off' }
+  | { kind: 'error'; message: string };
+export type UpdateStartResult = { ok: true } | { ok: false; status: number; message: string };
