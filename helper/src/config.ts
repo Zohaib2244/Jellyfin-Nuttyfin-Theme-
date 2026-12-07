@@ -13,6 +13,11 @@ export interface Config {
   forgejoUrl: string;
   forgejoToken: string;
   tvRepo: string;
+  /** Web app self-update: the state dir shared with the privileged updater, and the public GitHub repo whose releases carry the app */
+  updateDir: string;
+  githubRepo: string;
+  /** optional, only raises GitHub's rate limit (the repo is public) */
+  githubToken: string;
   sonarrKey: string;
   radarrKey: string;
   seerrKey: string;
@@ -49,6 +54,12 @@ export function parsePathMaps(v: string): Config['pathMaps'] {
     .sort((a, b) => b.container.length - a.container.length);
 }
 
+/** owner/name, nothing else (it is put into a GitHub API path). null when it does not look like one. */
+export function parseRepo(v: string): string | null {
+  const m = /^([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})$/.exec(v.trim());
+  return m && m[1] !== '..' && m[2] !== '..' ? `${m[1]}/${m[2]}` : null;
+}
+
 export function loadConfig(e: Env): Config {
   const cli = str(e, 'NUTFIN_CLI', 'claude');
   return {
@@ -63,6 +74,9 @@ export function loadConfig(e: Env): Config {
     forgejoUrl: url(e, 'NUTFIN_FORGEJO_URL', 'http://192.168.1.24:3002'),
     forgejoToken: str(e, 'NUTFIN_FORGEJO_TOKEN'),
     tvRepo: str(e, 'NUTFIN_TV_REPO', 'zohaib/nuttyfin-tv'),
+    updateDir: str(e, 'NUTFIN_UPDATE_DIR', '/var/lib/nuttyfin-update').replace(/(.)\/+$/, '$1'),
+    githubRepo: parseRepo(str(e, 'NUTFIN_GITHUB_REPO')) ?? 'Zohaib2244/Jellyfin-Nuttyfin-Theme-',
+    githubToken: str(e, 'NUTFIN_GITHUB_TOKEN'),
     sonarrKey: str(e, 'NUTFIN_SONARR_KEY'),
     radarrKey: str(e, 'NUTFIN_RADARR_KEY'),
     seerrKey: str(e, 'NUTFIN_SEERR_KEY'),
