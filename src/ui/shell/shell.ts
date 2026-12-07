@@ -20,6 +20,9 @@ import { renderTabs, type TabsController } from './tabs';
 import { ARTWORK, artworkUrl } from '../../pages/login/artwork';
 import { nutbot } from '../nutbot';
 import { openRequestCount } from '../../state/openRequests';
+import { APP_COMMIT, APP_VERSION, IS_RELEASE } from '../../lib/version';
+import { createUpdateWatcher, updateBadge } from '../update/watcher';
+import { checkLiveVersionNow } from '../update/live';
 
 export interface Shell extends RouterShell {
   readonly view: HTMLElement;
@@ -137,7 +140,19 @@ export function mountShell({ backend, navigate }: ShellOptions): Shell {
 
   /* search + account */
   const search: SearchController = mountSearch(top, backend, navigate);
-  const account: AccountMenu = mountAccountMenu(avatarBtn, () => { void backend.signOut(); });
+  // the owner's self-update: checked only for a Jellyfin administrator (watcher.ts), shown as a dot + a menu row
+  const updates = createUpdateWatcher(backend.helper, IS_RELEASE ? APP_VERSION : undefined);
+  const account: AccountMenu = mountAccountMenu(avatarBtn, () => { void backend.signOut(); }, {
+    watcher: updates, appVersion: APP_VERSION, appCommit: APP_COMMIT, onDone: checkLiveVersionNow,
+  });
+  const paintUpdateDot = (): void => {
+    const b = currentUser?.isAdmin ? updateBadge(updates.info) : null;
+    let dot = avatarBtn.querySelector<HTMLElement>('.upd-dot');
+    if (b?.on && !dot) { dot = document.createElement('span'); dot.className = 'upd-dot'; dot.setAttribute('aria-hidden', 'true'); avatarBtn.append(dot); }
+    if (!b?.on) dot?.remove();
+    if (currentUser) avatarBtn.setAttribute('aria-label', `${currentUser.name}, ${roleOf(currentUser)}. Account and page look${b?.on ? `. ${b.label}` : ''}`);
+  };
+  updates.subscribe(paintUpdateDot);
 
   /* rail */
   // "Skip to content": the page's own heading (or the first thing it asks focus for), scrolled into view
@@ -222,6 +237,8 @@ export function mountShell({ backend, navigate }: ShellOptions): Shell {
         setHtml(avatarBtn, html`${raw(picMarkup(u))}`); // just the face; name and role live in the menu
         avatarBtn.title = u.name;
       } else avatarBtn.replaceChildren();
+      updates.setUser(u);
+      paintUpdateDot();
     },
   };
 }

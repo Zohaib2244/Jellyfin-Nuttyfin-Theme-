@@ -12,6 +12,8 @@ import { Router } from './router';
 import { routes } from './routes';
 import { mountShell } from './ui/shell/shell';
 import { checkTvUpdate, initTv } from './ui/tv';
+import { initLiveVersion } from './ui/update/live';
+import { APP_VERSION, IS_RELEASE } from './lib/version';
 
 async function boot(): Promise<void> {
   installImageFallback();
@@ -32,6 +34,12 @@ async function boot(): Promise<void> {
   backend.onAuthChange(u => { shell.setUser(u); router?.reguard(); if (u) void checkTvUpdate(backend); });
   setTimeout(() => void checkTvUpdate(backend), 4000);
   router.start();
+
+  // "Nuttyfin was updated": release builds watch /version.json. Demo only: ?fakever=v0.0.1 pretends this tab runs an
+  // older release (and that v0.2.5 is live) so the pill can be reviewed without a real deploy.
+  const fake = backend.mode === 'demo' ? new URLSearchParams(location.search).get('fakever') : null;
+  if (fake && /^v\d+\.\d+\.\d+$/.test(fake)) initLiveVersion({ tv, appVersion: fake, isRelease: true, fetchLive: async () => 'v0.2.5' });
+  else initLiveVersion({ tv, appVersion: APP_VERSION, isRelease: IS_RELEASE });
 }
 
 void boot();

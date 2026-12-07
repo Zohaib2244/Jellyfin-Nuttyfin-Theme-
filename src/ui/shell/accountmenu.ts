@@ -6,6 +6,8 @@ import { leave } from '../../lib/motion';
 import { BACKGROUND_CHOICES, PALETTES, getBackgroundPref, getPalette, getThemePref, setBackgroundPref, setPalette, setThemePref, type PaletteId, type ThemePref, WATCHED_MODES, getWatchedMode, setWatchedMode, type WatchedMode, type WatchedScope } from '../../state/prefs';
 import { BACKGROUNDS, type BackgroundId } from './pagebg';
 import { icon } from '../icons';
+import { mountUpdatesPage, type UpdatesPage } from '../update/page';
+import { updateBadge, type UpdateWatcher } from '../update/watcher';
 
 const WATCHED_PLACES: ReadonlyArray<readonly [WatchedScope, string, string]> = [
   ['recent', 'In Recently added', 'Home and the Newly Added tab'],
@@ -57,14 +59,20 @@ export interface AccountMenu {
   close(): void;
 }
 
-export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => void): AccountMenu {
+/** The owner's self-update (src/ui/update): a row in the menu and an "Updates" page. */
+export interface MenuUpdates { watcher: UpdateWatcher; appVersion: string; appCommit: string; onDone(): void }
+
+export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => void, updates?: MenuUpdates): AccountMenu {
   let user: User | null = null;
   let menu: HTMLElement | null = null;
+  let upPage: UpdatesPage | null = null;
 
   const close = (returnFocus = false) => {
     if (!menu) return;
     const gone = menu;
     menu = null;
+    upPage?.hide();
+    upPage = null;
     gone.inert = true; // plays its exit, takes no focus or clicks
     leave(gone, { maxMs: 140 });
     trigger.setAttribute('aria-expanded', 'false');
@@ -108,6 +116,12 @@ export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => vo
   const open = () => {
     if (!user || menu) return;
     const u = user;
+    // owner only: an update that is ready (or under way) gets an accented row at the top; otherwise a quiet row after Settings
+    const upOn = !!(updates && u.isAdmin && updates.watcher.enabled);
+    const badge = upOn && updates ? updateBadge(updates.watcher.info) : null;
+    const upRow = !upOn ? '' : badge?.on
+      ? html`<button type="button" class="pm-upd" data-go="updates">${icon('dl')}<span>${badge.label}<small>${badge.label.startsWith('Updating') ? 'See progress' : "See what's new"}</small></span>${icon('next')}</button>`
+      : html`<button type="button" data-go="updates">${icon('dl')}<span>Updates<small>${updates?.watcher.info ? `You're on ${updates.appVersion}` : 'Check for a new version'}</small></span>${icon('next')}</button>`;
     menu = document.createElement('div');
     menu.className = 'pop';
     menu.id = 'acct-menu';
@@ -117,9 +131,11 @@ export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => vo
       <section class="pm-view" data-view="main">
         <div class="pm-me">${raw(picMarkup(u))}<div><b>${u.name}</b><small>${roleOf(u)} · signed in</small></div></div>
         <nav class="pm-main" aria-label="Account">
+          ${badge?.on ? upRow : ''}
           <button type="button" data-go="look">${icon('palette')}<span>Appearance<small data-look-sum></small></span>${icon('next')}</button>
           <button type="button" data-go="watched">${icon('eye')}<span>Watched films<small data-watched-sum></small></span>${icon('next')}</button>
           <button type="button" data-go="settings">${icon('gear')}<span>Settings<small>Profile, playback, subtitles${u.isAdmin ? ', server' : ''}</small></span>${icon('next')}</button>
+          ${badge?.on ? '' : upRow}
         </nav>
         <button type="button" class="pm-out" data-signout>${icon('logout')}Sign out</button>
       </section>
@@ -150,8 +166,14 @@ export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => vo
           const href = l.href(u);
           return href ? [html`<a href="${href}" target="_blank" rel="noopener">${icon(l.ic)}<span>${l.label}<small>${l.hint}</small></span>${icon('ext')}</a>`] : [];
         })}</nav>
-      </section>`);
+      </section>
+      ${upOn ? html`<section class="pm-view" data-view="updates" hidden aria-label="Updates">
+        <div class="pm-sub"><button type="button" class="iconbtn" data-go="main" aria-label="Back">${icon('back')}</button><h2>Updates</h2></div>
+        <div class="up" data-up></div>
+      </section>` : ''}`);
     document.body.append(menu);
+    const upRoot = menu.querySelector<HTMLElement>('[data-up]');
+    if (upRoot && updates) upPage = mountUpdatesPage(upRoot, updates.watcher, updates);
     // a short screen scrolls the panel: a soft fade at the bottom edge says there is more
     const pop = menu;
     const edge = () => { const more = pop.scrollHeight - pop.clientHeight - pop.scrollTop > 4; if (more) pop.dataset.more = ''; else delete pop.dataset.more; };
@@ -160,7 +182,7 @@ export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => vo
     requestAnimationFrame(edge);
     trigger.setAttribute('aria-expanded', 'true');
     sync();
-    menu.querySelector<HTMLElement>('[data-go="look"]')?.focus();
+    menu.querySelector<HTMLElement>('.pm-main [data-go]')?.focus();
 
     menu.addEventListener('click', e => {
       const t = e.target as Element;
@@ -173,6 +195,7 @@ export function mountAccountMenu(trigger: HTMLButtonElement, onSignOut: () => vo
           // sub-pages slide in from the right, going back slides the list in from the left (motion.css, .pm-view[data-in])
           if (!v.hidden) { delete v.dataset.in; void v.offsetWidth; v.dataset.in = to === 'main' ? 'back' : 'fwd'; }
         }
+        if (to === 'updates') upPage?.show(); else upPage?.hide();
         // focus: into the panel, or back onto the row you came from
         (to === 'main' ? menu.querySelector<HTMLElement>(`[data-go="${from}"]`) : menu.querySelector<HTMLElement>(`[data-view="${to}"] [data-go="main"]`))?.focus();
         return;

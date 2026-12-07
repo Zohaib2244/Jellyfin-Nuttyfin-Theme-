@@ -1,0 +1,95 @@
+/* Self-update: the avatar dot, the account menu row, the Updates page and the "Nuttyfin was updated" pill.
+   Motion: transform/opacity only, inside prefers-reduced-motion: no-preference, --d-* / --ease-* tokens (DESIGN-RULES "Motion"). */
+
+/* ── avatar dot (owner, update ready or under way): a small pixel square on the top-right corner ── */
+.avatar { position: relative; }
+.avatar .upd-dot { position: absolute; top: 1px; right: 1px; width: 11px; height: 11px; background: var(--accent); border: 2px solid var(--panel); box-shadow: 0 0 0 1.5px var(--accent); pointer-events: none; }
+
+/* ── account menu row ── */
+.pm-main button.pm-upd { border-color: var(--accent); background: var(--accent-soft); }
+.pm-main button.pm-upd small { color: var(--text); }
+.pm-main button.pm-upd b.tag { font-family: var(--font-mono); font-weight: 700; }
+
+/* ── the Updates page ── */
+.up { display: flex; flex-direction: column; gap: 12px; font-family: var(--font-read); }
+.up code { font-family: var(--font-mono); font-size: .92em; overflow-wrap: anywhere; }
+.up-ver { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.up-ver > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border: var(--bw) solid var(--line); border-radius: var(--r-ctl); background: var(--nested); }
+.up-ver small { font-size: 12.5px; color: var(--muted); }
+.up-ver b { font-family: var(--font-mono); font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
+.up-ver code, .up-ver span { font-size: 12.5px; color: var(--dim); }
+.up-srv { margin: -4px 2px 0; }
+
+.up-st { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px; border-radius: var(--r-ctl); border: var(--bw) solid var(--line); background: var(--nested); }
+.up-st > svg { width: 20px; height: 20px; margin-top: 1px; }
+.up-st b { display: block; font-size: 15.5px; line-height: 1.3; }
+.up-st span { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.up-st[data-tone="ok"] { border-color: color-mix(in srgb, var(--ok) 60%, var(--line)); background: var(--ok-soft); } .up-st[data-tone="ok"] > svg { color: var(--ok); }
+.up-st[data-tone="bad"] { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); background: color-mix(in srgb, var(--bad) 12%, var(--panel)); } .up-st[data-tone="bad"] > svg { color: var(--bad); }
+.up-st[data-tone="warn"] { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); background: var(--warn-soft); } .up-st[data-tone="warn"] > svg { color: var(--warn); }
+.up-st[data-tone="run"] { border-color: color-mix(in srgb, var(--info) 55%, var(--line)); background: var(--info-soft); } .up-st[data-tone="run"] > svg { color: var(--info); }
+.up-st[data-tone="accent"] { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: var(--accent-soft); } .up-st[data-tone="accent"] > svg { color: var(--accent); }
+.up-err { margin: 0; padding: 0 2px; font-size: 13.5px; color: var(--bad); }
+
+.up-btn, .up-btn2 { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 6px 18px; border-radius: var(--r-ctl); font-family: var(--font-read); font-weight: 700; font-size: 15px; cursor: pointer; }
+.up-btn { width: 100%; border: var(--bw) solid var(--accent); background: var(--accent); color: var(--accent-ink); box-shadow: var(--lift-btn); }
+.up-btn svg { width: 18px; height: 18px; }
+.up-btn:disabled { opacity: .7; cursor: progress; }
+.up-btn2 { border: var(--bw) solid var(--line); background: var(--nested); color: var(--text); }
+.up-btn2:hover { border-color: var(--accent); }
+.up-btn:focus-visible, .up-btn2:focus-visible, .up-quiet:focus-visible, .up-log summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.up .flip { transform: scaleX(-1); }
+.up-confirm { padding: 12px; border: var(--bw) dashed var(--accent); border-radius: var(--r-ctl); background: var(--nested); }
+.up-confirm p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.up-confirm p b { display: block; margin-bottom: 2px; font-size: 15px; color: var(--text); }
+.up-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+
+.up-log { border: var(--bw) solid var(--line); border-radius: var(--r-ctl); background: var(--nested); }
+.up-log summary { display: flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 10px 12px; cursor: pointer; font-weight: 700; font-size: 14px; list-style-position: inside; }
+.up-log summary small { font-weight: 400; font-size: 12.5px; color: var(--dim); }
+.up-log pre { margin: 0; padding: 0 12px 12px; max-height: 220px; overflow: auto; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.up-new .pm-h { margin-top: 2px; }
+.up-rel + .up-rel { margin-top: 10px; }
+.up-rel h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 4px; font-family: var(--font-mono); font-size: 14px; }
+.up-rel h4 small { font-family: var(--font-read); font-weight: 400; font-size: 12.5px; color: var(--dim); }
+.up-rel ul { margin: 0; padding: 0 4px 0 22px; font-size: 13.5px; line-height: 1.45; }
+.up-rel li + li { margin-top: 3px; }
+.up-rel li::marker { color: var(--accent); }
+
+.up-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 12.5px; color: var(--dim); }
+.up-quiet { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px; margin-left: -8px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-family: var(--font-read); font-size: 13.5px; cursor: pointer; }
+.up-quiet svg { width: 15px; height: 15px; }
+.up-quiet:hover { color: var(--text); background: var(--raise); }
+.up-quiet:disabled { cursor: progress; opacity: .75; }
+
+/* ── "Nuttyfin was updated" pill (everyone, release builds) ── */
+.upill-wrap { position: fixed; z-index: 420; right: 20px; bottom: 20px; display: flex; justify-content: flex-end; pointer-events: none; max-width: calc(100% - 40px); }
+.upill { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border: var(--bw) solid var(--line); border-radius: var(--r-card); background: var(--panel); box-shadow: var(--lift); font-family: var(--font-read); font-size: 14.5px; pointer-events: auto; }
+.upill > svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.upill span { min-width: 0; }
+.upill small { margin-left: 4px; font-family: var(--font-mono); font-size: 12px; color: var(--dim); }
+.upill-go { min-height: 40px; padding: 4px 14px; border: var(--bw) solid var(--accent); border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-family: var(--font-read); font-weight: 700; font-size: 14px; cursor: pointer; }
+.upill-x { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.upill-x svg { width: 16px; height: 16px; }
+.upill-x:hover { background: var(--raise); color: var(--text); }
+.upill-go:focus-visible, .upill-x:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+body[data-shell="none"] .upill-wrap { display: none; } /* sign-in and the player: never on top of them */
+@media (max-width: 760px) {
+  .upill-wrap { left: 12px; right: 12px; bottom: 84px; max-width: none; justify-content: center; }
+  .upill { width: 100%; }
+  .upill span { flex: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes upd-dot-in { from { opacity: 0; transform: scale(.3); } }
+  @keyframes upill-in { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes upill-out { to { opacity: 0; transform: translateY(10px); } }
+  @keyframes up-in { from { opacity: 0; transform: translateY(6px); } }
+  .avatar .upd-dot { animation: upd-dot-in var(--d-med) var(--ease-spring) backwards; }
+  .upill { animation: upill-in var(--d-med) var(--ease-out) backwards; }
+  .upill[data-leaving] { animation: upill-out 180ms var(--ease-in) both; pointer-events: none; }
+  .up-st[data-new], .up-confirm { animation: up-in var(--d-small) var(--ease-out) backwards; }
+  .up-btn:active:not(:disabled), .up-btn2:active, .upill-go:active { transform: scale(.97); }
+  .pop .pm-main > :nth-child(4) { animation-delay: 185ms; }
+}
