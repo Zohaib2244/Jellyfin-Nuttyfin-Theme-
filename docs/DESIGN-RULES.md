@@ -80,3 +80,10 @@ Owner: "the website is missing some much needed animations": add them everywhere
 - Account menu: rows arrive one by one, sub-pages slide sideways. Home tabs: direction-aware sweep of tiles (Home and Continue Watching included); the tab line "inchworms".
 - Tile titles and small labels use the readable sans (bold, text colour), not the pixel font under 16px.
 - Continue Watching uses 2:3 posters with no count line. The small "go" button is outlined with the play mark in its own lit square.
+
+## Owner update — 12 December 2026 (show page and clipping)
+- Episodes are a browser, not a wall of cards: season blocks with their own progress, ONE big screen for the selected episode (story, Play, watched, guests, file facts), a numbered pixel map of the season, and a film strip. Nothing expands inside a grid. (pages/details/episodes.ts)
+- Marking watched/unwatched never rebuilds the page: state is patched into the existing elements and pictures are never re-created.
+- Picture placeholders are background layers only. Never use ::before/::after on .ph: components own those for their gradients, and a placeholder animation there makes finished pictures flicker.
+- Lists that scroll inside a tile never slice a row hard: rows keep their height (flex: 0 0 auto) and the bottom edge fades.
+

@@ -63,7 +63,7 @@ img[data-img="wait"] { opacity: 0; }
 /* ── 4. Press feedback and state transitions (zero-specificity :where, so a component's own rule always wins) ── */
 body:not([data-shell="none"]) :where(button, [role="tab"], [role="radio"], [role="switch"], summary, .chip, .lc .hit, .pc, .chap, .nli, .rc, .sc .th, .og) { transition: transform var(--d-micro) var(--ease); }
 body:not([data-shell="none"]) :where(button, [role="tab"], [role="radio"], [role="switch"], summary, .lc .hit, .pc, .chap, .nli, .rc, .sc .th, .og):active:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); }
-:where(.chip, .key, .rq-fchip, .mood, .seg button, .seg a, .seasontabs button, .palopt, .seg2 [role="radio"], .seg3 button, .minibtn, .wk, .kth, .dialog .opts label) {
+:where(.chip, .key, .rq-fchip, .mood, .seg button, .seg a, .eb-seasons button, .palopt, .seg2 [role="radio"], .seg3 button, .minibtn, .wk, .kth, .dialog .opts label) {
   transition: background-color var(--d-small) var(--ease), border-color var(--d-small) var(--ease), color var(--d-small) var(--ease), transform var(--d-micro) var(--ease);
 }
 input[type="checkbox"], input[type="radio"] { transition: transform var(--d-micro) var(--ease); }

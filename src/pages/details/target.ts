@@ -27,6 +27,15 @@ export function groupSeasons(eps: readonly Episode[]): SeasonGroup[] {
   }));
 }
 
+export type EpisodeState = 'watched' | 'part' | 'new';
+/** A half-watched episode counts as part watched even if it was marked watched once before (it is being watched again). */
+export const episodeState = (e: Pick<Episode, 'played' | 'progress'>): EpisodeState => (e.progress ? 'part' : e.played ? 'watched' : 'new');
+
+/** Which episode a season opens on: the one asked for, else Up next, else the first unwatched, else the first. */
+export function pickInSeason(eps: readonly Episode[], wanted: string | undefined, nextUp: string | undefined): Episode | undefined {
+  return eps.find(e => e.id === wanted) ?? eps.find(e => e.id === nextUp) ?? eps.find(e => !e.played && !e.missing) ?? eps[0];
+}
+
 /** "S2 E5" or "S1 E1-E2" */
 export const epLabel = (e: Pick<Episode, 'season' | 'episode' | 'episodeEnd'>): string =>
   `S${e.season} E${e.episode}${e.episodeEnd ? `-E${e.episodeEnd}` : ''}`;

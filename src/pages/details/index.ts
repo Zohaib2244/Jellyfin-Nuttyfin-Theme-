@@ -21,12 +21,13 @@ import { ic } from '../common/icons';
 import { ticksToSeconds, watchPath, type WatchChoice } from '../common/watch';
 import './details.css';
 import { openRemove, openReport, openTrailer } from './dialogs';
+import { createEpisodeBrowser, type BrowserState, type EpisodeBrowser } from './episodes';
 import { openSubFind } from '../common/subfind';
 import { assess, bestVersion, browserCanPlay, defaultAudio, defaultSubtitle, type Assessment } from './playability';
 import { groupSeasons, pickTarget, validPrefs, type PlayPrefs } from './target';
 import { pickTrailer } from './trailer';
 import {
-  aboutSection, castSection, chaptersSection, endsAtText, episodesSection, guestSection, hero, howPanel,
+  aboutSection, castSection, chaptersSection, endsAtText, guestSection, hero, howPanel,
   moreSection, playExtra, playRow, versionSeg, subLabel, audioShort, favTip, watchedTip, type HeroModel, type PlayState,
 } from './views';
 
@@ -81,7 +82,8 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
   const startSeason = Number(ctx.query.get('season'));
   const firstGroups = groups();
   let season = firstGroups.some(g => g.number === startSeason) && ctx.query.has('season') ? startSeason : (target?.season ?? firstGroups[0]?.number ?? 1);
-  let openEp: string | null = focusEp?.id ?? null;
+  let browser: EpisodeBrowser | null = null;
+  const browserState = (): BrowserState => ({ groups: groups(), season, nextUpId: target?.id, detailed: detailed.has(season) });
 
   /* ── play choices ── */
   const versions = (): readonly MediaVersion[] => playItem?.versions ?? [];
@@ -198,8 +200,12 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
     const m = heroModel();
     const tmp = document.createElement('div');
     tmp.innerHTML = playRow(m).value;
-    q('#playrow').innerHTML = tmp.innerHTML;
-    q('#playextra').innerHTML = playExtra(m).value;
+    // only what changed is written, so a watched toggle does not make the banner blink
+    const rowEl = q('#playrow');
+    if (rowEl.innerHTML !== tmp.innerHTML) rowEl.innerHTML = tmp.innerHTML;
+    tmp.innerHTML = playExtra(m).value;
+    const extraEl = q('#playextra');
+    if (extraEl.innerHTML !== tmp.innerHTML) extraEl.innerHTML = tmp.innerHTML;
     paintHow();
   }
 
@@ -224,7 +230,7 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
     const parts = [] as Array<ReturnType<typeof html>>;
     if (isSeries) {
       parts.push(groups().length
-        ? episodesSection({ groups: groups(), current: season, nextUp: target && !target.played ? target : target, owner, openEp, detailed: detailed.has(season) }, cx)
+        ? html`<div id="ebHost"></div>`
         : html`<section class="section"><div class="sechead"><h2>Episodes</h2></div><p class="status">No episodes in the library yet.</p></section>`);
     } else if (main.chapters?.length) {
       parts.push(chaptersSection(main.id, main.chapters, cx, { versionQuery: { ...(touched.audio ? { audio: audioIdx } : {}), ...(touched.sub ? { sub: subIdx } : {}), ...(verId && touched.ver ? { version: verId } : {}) } }));
@@ -237,29 +243,28 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
     }));
     parts.push(moreSection(similar, isSeries, cx, main));
     q('#below').innerHTML = parts.map(p => p.value).join('');
+    if (isSeries && groups().length) {
+      browser = createEpisodeBrowser(browserState(), {
+        href: cx.href, owner, selectId: focusEp?.id,
+        onSeason: n => { season = n; router.replaceQuery({ season: String(n) }); paintGuests(); void ensureDetail(n); },
+        onToggleWatched: id => void toggleEpWatched(id),
+      });
+      q('#ebHost').replaceWith(browser.el);
+    }
   }
 
-  /** The tab strip scrolls sideways on a phone: bring the selected season into view without moving the page. */
-  function showSeasonTab(): void {
-    const strip = root.querySelector<HTMLElement>('#seasontabs');
-    const tab = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
-    strip.scrollLeft = Math.max(0, tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2);
-  }
-
+  /** Episodes changed (watched, progress, details arrived): patched in place, nothing is rebuilt. */
   function paintEpisodes(): void {
-    // only the episodes section changes on a season switch or a watched toggle; keep the page where it is
-    const sec = q('#episodes');
-    if (!sec) return;
-    const tmp = document.createElement('div');
-    tmp.innerHTML = episodesSection({ groups: groups(), current: season, nextUp: target, owner, openEp, detailed: detailed.has(season) }, cx).value;
-    const fresh = tmp.firstElementChild;
-    if (fresh) sec.replaceWith(fresh);
-    showSeasonTab();
+    browser?.update(browserState());
+  }
+
+  function paintGuests(): void {
     const guestHost = root.querySelector('#h-guest')?.closest('section');
     const g = guestSection(groups().find(x => x.number === season)?.eps ?? [], season).value;
-    if (guestHost) { const t = document.createElement('div'); t.innerHTML = g; if (t.firstElementChild) guestHost.replaceWith(t.firstElementChild); else guestHost.remove(); }
-    else if (g) { const t = document.createElement('div'); t.innerHTML = g; const anchor = root.querySelector('#h-cast')?.closest('section'); if (anchor && t.firstElementChild) anchor.after(t.firstElementChild); }
+    const t = document.createElement('div');
+    t.innerHTML = g;
+    if (guestHost) { if (t.firstElementChild) guestHost.replaceWith(t.firstElementChild); else guestHost.remove(); }
+    else if (g) { const anchor = root.querySelector('#h-cast')?.closest('section'); if (anchor && t.firstElementChild) anchor.after(t.firstElementChild); }
   }
 
   async function ensureDetail(n: number): Promise<void> {
@@ -271,7 +276,7 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
       const byId = new Map(full.map(e => [e.id, e]));
       eps = eps.map(e => { const f = byId.get(e.id); return f ? { ...f, played: e.played, ...(e.progress ? { progress: e.progress } : {}) } : e; });
       detailed.add(n);
-      if (season === n) paintEpisodes();
+      if (season === n) { paintEpisodes(); paintGuests(); }
     } catch (e) {
       if (ctx.signal.aborted) return;
       console.error(e);
@@ -472,23 +477,6 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
     const ver = has('[data-ver]');
     if (ver) { pickVersion(ver.dataset.ver ?? ''); return; }
 
-    const tab = has('[data-season]');
-    if (tab) { selectSeason(Number(tab.dataset.season), false); return; }
-    const open = has('[data-epopen]');
-    if (open) {
-      const epId = open.dataset.epopen ?? '';
-      openEp = openEp === epId ? null : epId;
-      const row = root.querySelector<HTMLElement>(`.ep[data-ep="${CSS.escape(epId)}"]`);
-      const nowOpen = openEp === epId;
-      row?.classList.toggle('open', nowOpen);
-      open.setAttribute('aria-expanded', String(nowOpen));
-      open.innerHTML = `${ic(nowOpen ? 'up' : 'down').value}Details`;
-      const more = row?.querySelector<HTMLElement>('.more');
-      if (more) more.hidden = !nowOpen;
-      return;
-    }
-    const w = has('[data-epwatch]');
-    if (w) { void toggleEpWatched(w.dataset.epwatch ?? ''); return; }
     const sc = has('[data-scroll]');
     if (sc) {
       const [id2, dir] = (sc.dataset.scroll ?? '').split(':');
@@ -497,15 +485,6 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
       return;
     }
     if (!t.closest('.morewrap')) closeMenu(false);
-  }
-
-  function selectSeason(n: number, focus: boolean): void {
-    if (n === season) return;
-    season = n;
-    router.replaceQuery({ season: String(n) });
-    paintEpisodes();
-    if (focus) root.querySelector<HTMLElement>(`#stab-${n}`)?.focus();
-    void ensureDetail(n);
   }
 
   function onKey(e: KeyboardEvent): void {
@@ -524,17 +503,6 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
       return;
     }
     if (t.closest('#moreMenu') && e.key === 'Tab') { closeMenu(false); return; }
-    // season tabs
-    const tab = t.closest<HTMLElement>('#seasontabs [role="tab"]');
-    if (tab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
-      e.preventDefault();
-      const tabs = Array.from(root.querySelectorAll<HTMLElement>('#seasontabs [role="tab"]'));
-      const i = tabs.indexOf(tab);
-      const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-      const n = Number(tabs[next]?.dataset.season);
-      selectSeason(n, true);
-      return;
-    }
     // version radio group
     const radio = t.closest<HTMLElement>('#verseg [role="radio"]');
     if (radio && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
@@ -561,14 +529,10 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
   /* ── go ── */
   paintHero();
   paintBelow();
-  showSeasonTab();
   if (isSeries) {
     void ensureDetail(season).then(() => {
-      // an episode link: land on the Episodes heading (the first few rows) or on the row itself with room under the top bar
-      if (!focusEp) return;
-      const idx = eps.filter(e => e.season === season).findIndex(e => e.id === focusEp.id);
-      const target = idx > 2 ? root.querySelector(`.ep[data-ep="${CSS.escape(focusEp.id)}"]`) : root.querySelector('#episodes');
-      target?.scrollIntoView({ block: 'start', behavior: 'auto' });
+      // an episode link lands on the episode browser, which already has that episode on screen
+      if (focusEp) root.querySelector('#episodes')?.scrollIntoView({ block: 'start', behavior: 'auto' });
     });
   }
   return root;

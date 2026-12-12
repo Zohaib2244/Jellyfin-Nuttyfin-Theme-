@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AudioTrack, Episode, MediaVersion } from '../src/api/types';
 import { ticksToSeconds, watchPath } from '../src/pages/common/watch';
 import { assess, bestVersion, defaultAudio, defaultSubtitle, type CanPlay } from '../src/pages/details/playability';
-import { groupSeasons, guestStars, pickTarget, validPrefs } from '../src/pages/details/target';
+import { episodeState, groupSeasons, guestStars, pickInSeason, pickTarget, validPrefs } from '../src/pages/details/target';
 import { externalLinks, pickTrailer, youtubeId } from '../src/pages/details/trailer';
 
 const aud = (o: Partial<AudioTrack> = {}): AudioTrack => ({ index: 1, language: 'eng', codec: 'aac', channels: 2, label: 'English', isDefault: true, ...o });
@@ -141,5 +141,24 @@ describe('watchPath (links into the player)', () => {
   });
   it('converts ticks', () => {
     expect(ticksToSeconds(20_000_000_000)).toBe(2000);
+  });
+});
+
+describe('episode browser choices', () => {
+  const ep = (id: string, extra: Partial<Episode> = {}): Episode => ({ id, played: false, ...extra }) as Episode;
+  const half = { percent: 40, positionTicks: 1, remainingMin: 10 } as NonNullable<Episode['progress']>;
+
+  it('a half-watched episode is part watched even when it was watched before', () => {
+    expect(episodeState(ep('a'))).toBe('new');
+    expect(episodeState(ep('a', { played: true }))).toBe('watched');
+    expect(episodeState(ep('a', { played: true, progress: half }))).toBe('part');
+  });
+  it('opens a season on the asked-for episode, else Up next, else the first unwatched, else the first', () => {
+    const eps = [ep('1', { played: true }), ep('2'), ep('3')];
+    expect(pickInSeason(eps, '3', '2')?.id).toBe('3');
+    expect(pickInSeason(eps, 'other', '3')?.id).toBe('3');
+    expect(pickInSeason(eps, undefined, 'other')?.id).toBe('2');
+    expect(pickInSeason([ep('1', { played: true }), ep('2', { played: true })], undefined, undefined)?.id).toBe('1');
+    expect(pickInSeason([], undefined, undefined)).toBeUndefined();
   });
 });

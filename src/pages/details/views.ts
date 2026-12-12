@@ -9,7 +9,7 @@ import { ic } from '../common/icons';
 import { ticksToSeconds, watchPath } from '../common/watch';
 import type { Assessment } from './playability';
 import { codecName } from './playability';
-import { epLabel, guestStars, type SeasonGroup } from './target';
+import { epLabel, guestStars } from './target';
 import { externalLinks } from './trailer';
 
 export interface Ctx {
@@ -215,52 +215,6 @@ export function chaptersSection(id: string, chapters: readonly Chapter[], c: Ctx
 
 function trnav(target: string): SafeHtml {
   return html`<div class="trnav"><button class="iconbtn" type="button" data-scroll="${target}:-1" aria-label="Scroll back">${ic('back')}</button><button class="iconbtn" type="button" data-scroll="${target}:1" aria-label="Scroll forward">${ic('next')}</button></div>`;
-}
-
-/* ── seasons & episodes ── */
-export function seasonTabs(groups: readonly SeasonGroup[], current: number): SafeHtml {
-  return html`${groups.map(g => {
-    const all = g.watched >= g.eps.length && g.eps.length > 0;
-    const part = g.watched > 0 && !all;
-    return html`<button type="button" role="tab" id="stab-${g.number}" aria-selected="${String(g.number === current)}" aria-controls="seasonpanel" tabindex="${g.number === current ? 0 : -1}" data-season="${g.number}">${g.number === 0 ? 'Specials' : `Season ${g.number}`}${all ? html` <span class="chip ok">${ic('check')}Watched</span>` : part ? html` <span class="chip num">${ic('play')}Watching</span>` : ''}</button>`;
-  })}`;
-}
-
-export function epRow(e: Episode, i: number, o: { now: boolean; open: boolean; owner: boolean; guests: boolean }, c: Ctx): SafeHtml {
-  const left = e.progress?.remainingMin;
-  const side = e.progress ? html`<span class="left">${runtime(left ?? 0)} left</span>` : e.played ? html`<span class="watched">${ic('check')}Watched</span>` : e.runtimeMin ? html`<span>${e.runtimeMin} min</span>` : html``;
-  const guests = (e.people ?? []).filter(p => p.type === 'GuestStar');
-  const v = e.versions?.[0];
-  const a = v?.audio.find(x => x.isDefault) ?? v?.audio[0];
-  const tech = v ? [`${e.runtimeMin} min`, v.videoCodec ? codecName(v.videoCodec) : '', a ? audioShort(a) : '', v.subtitles.length ? subtitleSummary(v.subtitles) : ''].filter(Boolean).join(' · ') : `${e.runtimeMin} min`;
-  return html`<div class="ep${o.now ? ' now' : ''}${o.open ? ' open' : ''}" style="--i:${Math.min(i, 12)}" data-ep="${e.id}">
-    <a class="hit" href="${c.href(watchPath(e.id, { seconds: e.progress ? ticksToSeconds(e.progress.positionTicks) : undefined }))}" aria-label="${e.progress ? 'Resume' : 'Play'} season ${e.season} episode ${e.episode}, ${e.name}"></a>
-    <div class="th ph" ${raw(phAttrs(`ep${e.id}`, `E${e.episode}`))}>${e.imageTags.primary ? html`<img loading="lazy" decoding="async" src="${imageUrl(e.id, 'Primary', { maxWidth: 480, tag: e.imageTags.primary })}" alt="">` : ''}${e.progress ? html`<span class="prog" aria-hidden="true"><i style="width:${e.progress.percent}%"></i></span>` : ''}<span class="pl">${ic('play')}</span></div>
-    <div><h3><span>E${e.episode}</span>${e.name}</h3>${e.overview ? html`<p>${e.overview}</p>` : ''}</div>
-    <div class="side">${side}<button class="btn sm ghost dtn" type="button" data-epopen="${e.id}" aria-expanded="${String(o.open)}" aria-controls="m${e.id}">${ic(o.open ? 'up' : 'down')}Details</button></div>
-    <div class="more" id="m${e.id}" ${o.open ? '' : raw('hidden')}>
-      <div>
-        ${guests.length ? html`<span class="k">Guest stars</span><div class="gs">${guests.map(p => html`<span class="g"><span class="face ph" ${raw(phAttrs(p.name))}>${p.imageTag ? html`<img loading="lazy" src="${personImageUrl(p.id, p.imageTag, 80)}" alt="">` : ''}</span>${p.name}${p.role ? ` as ${p.role}` : ''}</span>`)}</div>` : o.guests ? '' : html`<span class="k">Loading details...</span>`}
-        <div class="tech">${tech}${o.owner && v?.sizeBytes ? ` · ${gb(v.sizeBytes)}` : ''}</div>
-      </div>
-      <div class="btns"><button class="btn sm" type="button" data-epwatch="${e.id}" aria-pressed="${String(e.played)}">${ic('checkc')}${e.played ? 'Watched' : 'Mark watched'}</button></div>
-    </div>
-  </div>`;
-}
-
-export function episodesSection(o: { groups: readonly SeasonGroup[]; current: number; nextUp: Episode | undefined; owner: boolean; openEp: string | null; detailed: boolean }, c: Ctx): SafeHtml {
-  const g = o.groups.find(x => x.number === o.current);
-  const eps = g?.eps ?? [];
-  const hasNext = !!o.nextUp && o.nextUp.season === o.current;
-  const multi = o.groups.length > 1; // one season needs no tab bar, just its name
-  const act = !g ? '' : g.watched >= eps.length && eps.length ? `You watched all of ${o.current === 0 ? 'the specials' : `season ${o.current}`}.` : hasNext && o.nextUp ? `Next up: episode ${o.nextUp.episode}.` : `${g.watched} of ${eps.length} watched.`;
-  return html`<section class="section" id="episodes" aria-labelledby="h-eps">
-    <div class="sechead"><h2 id="h-eps">Episodes${multi ? html`<small>${o.groups.length} seasons here</small>` : ''}</h2></div>
-    ${multi ? html`<div class="seasontabs" role="tablist" aria-label="Seasons" id="seasontabs">${seasonTabs(o.groups, o.current)}</div>` : ''}
-    <div ${multi ? raw(`role="tabpanel" aria-labelledby="stab-${o.current}"`) : ''} id="seasonpanel" tabindex="-1">
-      <div class="seasonacts">${!multi ? html`<h3>${o.current === 0 ? 'Specials' : `Season ${o.current}`}</h3>` : hasNext ? html`<h3>More from Season ${o.current}</h3>` : ''}<span>${act}</span></div>
-      <div class="eps" id="eps">${eps.map((e, i) => epRow(e, i, { now: o.nextUp?.id === e.id, open: o.openEp === e.id, owner: o.owner, guests: o.detailed }, c))}</div>
-    </div></section>`;
 }
 
 /* ── people ── */
