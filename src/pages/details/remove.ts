@@ -130,6 +130,8 @@ export function openRemove(r: RemoveInput): DialogHandle {
       else state = { s: 'ready', plan: await r.backend.helper.deletePlan(item.id) };
     } catch { state = { s: 'none', why: 'The helper could not check this one just now, so this is not available.' }; }
     if (!dlg.el.isConnected || busy || !dlg.el.querySelector('input[name="rmmode"]')) return; // the person moved on
+    // Default to also removing it from the downloader: a library-only delete leaves Sonarr/Radarr monitoring it, so it just downloads again.
+    if (canArr()) choice.arr = true;
     set(step1());
   })();
 
