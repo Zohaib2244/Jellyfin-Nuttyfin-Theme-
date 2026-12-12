@@ -6,8 +6,10 @@
 import { morphHeight } from '../../lib/morph';
 import { esc, html, raw, setHtml } from '../../lib/html';
 import { store } from '../../lib/storage';
-import { ic, spriteMarkup, type PlIcon } from './icons';
+import { ic, spriteMarkup } from './icons';
 import { splitClock, type Osd } from './osd';
+import { Panels, type MenuAct, type MenuState } from './panels';
+import { delayLabel, FITS, SEEK_STEPS, type Fit } from './prefs';
 import { clamp, fmt, spoken } from './timefmt';
 
 export interface MenuChoice { value: string; label: string; hint?: string }
@@ -25,6 +27,11 @@ export interface Menus {
   versionNow: string;
   subSize: number;
   subBox: boolean;
+  step: number;
+  fit: Fit;
+  delay: number;
+  /** subtitles are text lines we draw, so they can be moved in time */
+  delayOk: boolean;
   /** show "Find or upload subtitles" (not in demo mode) */
   canFindSubs: boolean;
 }
@@ -63,7 +70,15 @@ export interface UIHost {
   pip(): void;
   fullscreen(): void;
   back(): void;
-  choose(kind: 'audio' | 'sub' | 'speed' | 'quality' | 'version', value: string): void;
+  choose(kind: 'audio' | 'sub' | 'speed' | 'quality' | 'version' | 'step' | 'fit', value: string): void;
+  /** subtitles earlier (-1), later (1) or back to normal (0) */
+  delay(dir: -1 | 0 | 1): void;
+  /** one notch of the mouse wheel */
+  nudgeVolume(dir: 1 | -1): void;
+  menuState(): MenuState;
+  menuAct(a: MenuAct): void;
+  openEpisodes(): void;
+  playEpisode(id: string): void;
   subStyle(size: number, box: boolean): void;
   /** open "Add subtitles" (search online or upload a file) */
   findSubs(): void;
@@ -80,6 +95,9 @@ const DOUBLE_TAP_MS = 380;
 const RM = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SMALL = (): boolean => matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)').matches;
 const TOUCHY = (): boolean => matchMedia('(hover: none) and (pointer: coarse)').matches;
+/** The seek card stays at least this long after a press, and this long after the picture has arrived. */
+const SEEK_MIN_MS = 1400;
+const SEEK_LINGER_MS = 900;
 
 export class PlayerUI {
   readonly root: HTMLElement;
@@ -105,6 +123,11 @@ export class PlayerUI {
   private osdNow: Osd | null = null;
   private lastCue = '';
   private upBuilt = '';
+  private step = 3;
+  private mouseOpened = false;
+  private wheelSum = 0;
+  private swallowClick = false;
+  readonly panels: Panels;
 
   constructor(private readonly host: UIHost) {
     const root = document.createElement('main');
@@ -117,6 +140,10 @@ export class PlayerUI {
     this.root = root;
     this.video = this.$('video');
     this.osdEl = this.$('.pl-osd');
+    this.panels = new Panels(root, {
+      state: () => this.host.menuState(), act: a => this.host.menuAct(a), choose: (k, v) => this.host.choose(k, v),
+      playEpisode: id => this.host.playEpisode(id), changed: () => this.wake(),
+    });
     this.wire();
   }
 
@@ -142,11 +169,15 @@ export class PlayerUI {
       <header class="pl-top pl-ui">
         <button class="pl-ibtn back" type="button" data-act="back" aria-label="Back" data-tip="Back">${ic('back')}</button>
         <div class="pl-ttl"></div>
+        <div class="pl-top-r">
+          <button class="pl-ibtn epsbtn" type="button" data-act="eps" aria-label="Episodes" hidden>${ic('episodes')}</button>
+          <button class="pl-ibtn" type="button" data-act="gear" aria-label="Playback settings">${ic('sliders')}</button>
+        </div>
       </header>
       <div class="pl-toast hint" role="status"></div>
       <div class="pl-toast resume" role="status"></div>
       <div class="pl-toast note" role="status"></div>
-      <div class="pl-osd" aria-hidden="true"><div class="po-row">${ic('vol')}<p class="po-v"><b class="po-big"></b><small class="po-unit"></small></p><p class="po-label"></p></div><span class="po-bar"><i></i></span></div>
+      <div class="pl-osd" aria-hidden="true"><div class="po-row">${ic('vol')}<p class="po-v"><b class="po-big"></b><small class="po-unit"></small></p><p class="po-label"></p></div><p class="po-sub"></p><span class="po-bar"><i></i></span></div>
       <section class="pl-ps" aria-hidden="true"></section>
       <button class="pl-pill pl-skip" type="button" data-act="skip" tabindex="-1"><span class="lbl">Skip intro</span>${ic('skipnext')}<i class="left" aria-hidden="true"></i></button>
       <section class="pl-up pl-card" aria-label="Up next"></section>
@@ -169,10 +200,14 @@ export class PlayerUI {
               <input type="range" class="volr" min="0" max="100" step="1" value="80" aria-label="Volume">
             </div>
           </div>
+          <p class="pl-now" aria-hidden="true"></p>
           <div class="pl-ctl-r">
             <p class="pl-ends" hidden><span class="pe-l">Ends <span class="pe-at">at </span></span><b class="pe-t"></b><span class="pe-ap"></span></p>
+            <button class="pl-rate" type="button" data-act="gear" data-tip="Speed" hidden></button>
             <button class="pl-ibtn nextbtn" type="button" data-act="next" aria-label="Next episode" data-tip="Next episode (Shift N)" hidden>${ic('skipnext')}</button>
-            <button class="pl-ibtn morebtn" type="button" data-act="sheet" aria-haspopup="dialog" aria-expanded="false" aria-label="Audio, subtitles and more" data-tip="Audio, subtitles &amp; more (C)">${ic('cc')}</button>
+            <button class="pl-ibtn epsbtn" type="button" data-act="eps" aria-label="Episodes" data-tip="Episodes (Q)" hidden>${ic('episodes')}</button>
+            <button class="pl-ibtn morebtn" type="button" data-act="sheet" aria-haspopup="dialog" aria-expanded="false" aria-label="Audio, subtitles and more" data-tip="Audio &amp; subtitles (C)">${ic('cc')}</button>
+            <button class="pl-ibtn gearbtn" type="button" data-act="gear" aria-label="Playback settings" data-tip="Skip step, speed, picture">${ic('sliders')}</button>
             <button class="pl-ibtn pipbtn" type="button" data-act="pip" aria-label="Picture in picture" data-tip="Picture in picture (P)">${ic('pip')}</button>
             <button class="pl-ibtn fsbtn" type="button" data-act="fs" aria-label="Full screen" data-tip="Full screen (F)">${ic('full')}</button>
           </div>
@@ -186,7 +221,7 @@ export class PlayerUI {
         <div class="hd">
           <div class="pl-tabs" role="tablist" aria-label="Player settings">
             <button class="pl-tab" type="button" role="tab" id="pl-tab-av" aria-controls="pl-pn-av" aria-selected="true">Audio &amp; subtitles</button>
-            <button class="pl-tab" type="button" role="tab" id="pl-tab-sp" aria-controls="pl-pn-sp" aria-selected="false" tabindex="-1">Speed</button>
+            <button class="pl-tab" type="button" role="tab" id="pl-tab-sp" aria-controls="pl-pn-sp" aria-selected="false" tabindex="-1">Playback</button>
             <button class="pl-tab" type="button" role="tab" id="pl-tab-q" aria-controls="pl-pn-q" aria-selected="false" tabindex="-1">Quality</button>
           </div>
           <button class="pl-ibtn" type="button" data-act="closesheet" aria-label="Close">${ic('x')}</button>
@@ -204,7 +239,9 @@ export class PlayerUI {
   private wire(): void {
     const root = this.root;
     const act: Record<string, () => void> = {
-      toggle: () => this.host.toggle(), rw: () => this.host.seekBy(-10), ff: () => this.host.seekBy(10), mute: () => this.host.mute(),
+      toggle: () => this.host.toggle(), rw: () => this.host.seekBy(-this.step), ff: () => this.host.seekBy(this.step), mute: () => this.host.mute(),
+      gear: () => this.openSheet('sp'), eps: () => this.host.openEpisodes(),
+      delaydown: () => this.host.delay(-1), delayup: () => this.host.delay(1), delayreset: () => this.host.delay(0),
       next: () => this.host.next(), skip: () => this.host.skip(), pip: () => this.host.pip(), fs: () => this.host.fullscreen(), back: () => this.host.back(),
       sheet: () => (this.sheetOpen ? this.closeSheet() : this.openSheet()), closesheet: () => this.closeSheet(), findsubs: () => this.host.findSubs(),
       playnext: () => this.host.next(), credits: () => this.host.watchCredits(), retry: () => this.host.retry(), startover: () => this.host.startOver(), again: () => this.host.again(),
@@ -213,8 +250,41 @@ export class PlayerUI {
       const b = (e.target as Element).closest<HTMLElement>('[data-act]');
       if (!b || !root.contains(b)) return;
       const f = act[b.dataset.act ?? ''];
-      if (f) { e.stopPropagation(); f(); }
+      if (!f) return;
+      e.stopPropagation();
+      const mouse = e.detail > 0;
+      if (b.dataset.act === 'sheet' || b.dataset.act === 'gear') this.mouseOpened = mouse;
+      f();
+      // a clicked button must not keep the focus, or Space and the arrows would go to it instead of the film
+      if (mouse && b.closest('.pl-bar, .pl-top, .pl-center')) b.blur();
     });
+
+    /* right-click menu, and the wheel for volume (both VLC) */
+    root.addEventListener('contextmenu', e => {
+      if ((e.target as Element).closest('a, input, .pl-error, .pl-sheet, .pl-eps, .pl-help')) return;
+      e.preventDefault();
+      if (this.errorOpen || this.ended || TOUCHY()) return;
+      if (this.sheetOpen) this.closeSheet();
+      const r = root.getBoundingClientRect();
+      this.panels.openMenu(e.clientX - r.left, e.clientY - r.top);
+    });
+    root.addEventListener('pointerdown', e => {
+      this.swallowClick = false;
+      if (!this.panels.isOpen || e.button !== 0 || (e.target as Element).closest('.pl-menu, .pl-eps, .pl-help')) return;
+      // a click outside only closes the panel; it must not also pause the film
+      this.panels.close(false);
+      this.swallowClick = true;
+    }, true);
+    root.addEventListener('click', e => { if (this.swallowClick) { this.swallowClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    this.$('#plFrame').addEventListener('wheel', e => {
+      if (this.sheetOpen || this.panels.isOpen || this.errorOpen || e.ctrlKey) return;
+      e.preventDefault();
+      // a mouse notch is one step; a touchpad's many small moves add up to steps
+      this.wheelSum += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+      if (Math.abs(this.wheelSum) < 50) return;
+      this.host.nudgeVolume(this.wheelSum < 0 ? 1 : -1);
+      this.wheelSum = 0;
+    }, { passive: false });
 
     /* chrome visibility */
     // our own distance check: the first move into the page has movementX 0, and sub-pixel jitter should not keep the controls up
@@ -223,7 +293,7 @@ export class PlayerUI {
       if (e.pointerType !== 'mouse') return;
       if (lx < 0 || Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) >= 3) { this.wake(); lx = e.clientX; ly = e.clientY; }
     });
-    root.addEventListener('pointerleave', () => { if (!this.paused && !this.sheetOpen && !this.scrubbing) { window.clearTimeout(this.hideTimer); this.hideTimer = window.setTimeout(() => this.setUI(false), 800); } });
+    root.addEventListener('pointerleave', () => { if (!this.paused && !this.isOverlayOpen && !this.scrubbing) { window.clearTimeout(this.hideTimer); this.hideTimer = window.setTimeout(() => this.setUI(false), 800); } });
     const bar = this.$('.pl-bar');
     bar.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { this.overBar = true; this.wake(); } });
     bar.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { this.overBar = false; this.wake(); } });
@@ -257,9 +327,9 @@ export class PlayerUI {
   wake(): void {
     this.setUI(true);
     window.clearTimeout(this.hideTimer);
-    if (this.sheetOpen || this.scrubbing || this.overBar || this.ended || this.errorOpen) return;
+    if (this.isOverlayOpen || this.scrubbing || this.overBar || this.ended || this.errorOpen) return;
     if (this.paused && SMALL()) return;
-    this.hideTimer = window.setTimeout(() => { if (!this.sheetOpen && !this.scrubbing && !this.overBar) this.setUI(false); }, this.paused ? 5000 : 3000);
+    this.hideTimer = window.setTimeout(() => { if (!this.isOverlayOpen && !this.scrubbing && !this.overBar) this.setUI(false); }, this.paused ? 5000 : 3000);
   }
 
   private onFrameClick(e: MouseEvent): void {
@@ -276,7 +346,7 @@ export class PlayerUI {
       if ((now - this.lastTap.t < DOUBLE_TAP_MS && side === this.lastTap.side && side !== 'c') || chained) {
         window.clearTimeout(this.tapTimer);
         this.ripple(side as 'l' | 'r');
-        this.host.seekBy(side === 'l' ? -10 : 10, 'tap');
+        this.host.seekBy(side === 'l' ? -this.step : this.step, 'tap');
         this.lastTap = { t: now, side };
         return;
       }
@@ -296,8 +366,48 @@ export class PlayerUI {
     const now = performance.now();
     if (this.tapChain.side === side && now - this.tapChain.t < 900) this.tapChain.n++; else this.tapChain = { side, n: 1, t: now };
     this.tapChain.t = now;
-    (el.querySelector('em') as HTMLElement).textContent = `${this.tapChain.n * 10} seconds`;
+    (el.querySelector('em') as HTMLElement).textContent = `${this.tapChain.n * this.step} seconds`;
     el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  }
+
+  /** The skip step shows everywhere it is used: the buttons' numbers, their tips and the taps. */
+  setStep(n: number): void {
+    this.step = n;
+    for (const id of ['rw', 'ff']) { const t = this.root.querySelector(`#pl-${id} text`); if (t) t.textContent = String(n); }
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-act="rw"], [data-act="ff"]')) {
+      const back = b.dataset.act === 'rw';
+      b.setAttribute('aria-label', `${back ? 'Back' : 'Forward'} ${n} seconds`);
+      if (b.dataset.tip !== undefined) b.dataset.tip = `${back ? 'Back' : 'Forward'} ${n} s (${back ? '←' : '→'})`;
+    }
+  }
+
+  setFit(fit: Fit): void { this.video.style.objectFit = fit; }
+
+  setRate(rate: number): void {
+    const b = this.$('.pl-rate');
+    b.hidden = rate === 1;
+    b.textContent = `${rate}×`;
+    b.setAttribute('aria-label', `Speed ${rate} times. Change`);
+  }
+
+  setHasEpisodes(has: boolean): void { for (const b of this.root.querySelectorAll<HTMLElement>('.epsbtn')) b.hidden = !has; }
+
+  /** The seek card waits for the picture: it looks the same on a fast and a slow connection, instead of leaving while
+   *  the film is still on its way. `pending` = the video has not reached the new place yet. */
+  seekCard(o: Osd, pending: () => boolean): void {
+    this.osd(o);
+    window.clearTimeout(this.osdTimer);
+    const pressed = performance.now();
+    let landed = 0;
+    const tick = (): void => {
+      const now = performance.now();
+      const waiting = pending() && now - pressed < 30_000;
+      this.osdEl.classList.toggle('wait', waiting && now - pressed > 250);
+      landed = waiting ? 0 : landed || now;
+      if (landed && now - pressed >= SEEK_MIN_MS && now - landed >= SEEK_LINGER_MS) { this.osdEl.classList.remove('on'); this.osdNow = null; return; }
+      this.osdTimer = window.setTimeout(tick, 100);
+    };
+    this.osdTimer = window.setTimeout(tick, 100);
   }
 
   /** The top-right card that confirms a keyboard or tap action (volume, seek, speed, play/pause, subtitles). It slides in
@@ -308,6 +418,8 @@ export class PlayerUI {
     (el.querySelector('.po-big') as HTMLElement).textContent = o.value ?? '';
     (el.querySelector('.po-unit') as HTMLElement).textContent = o.unit ?? '';
     (el.querySelector('.po-label') as HTMLElement).textContent = o.label ?? '';
+    (el.querySelector('.po-sub') as HTMLElement).textContent = o.sub ?? '';
+    el.classList.remove('wait');
     el.classList.toggle('has-v', !!o.value);
     el.classList.toggle('word', !!o.value && !/\d/.test(o.value));
     el.classList.toggle('has-bar', o.level != null);
@@ -372,7 +484,7 @@ export class PlayerUI {
     scrub.addEventListener('pointercancel', () => { this.scrubbing = false; scrub.classList.remove('drag'); peek.classList.remove('on'); });
     let keyPeek: number | undefined;
     scrub.addEventListener('keydown', e => {
-      const map: Record<string, number> = { Home: -Infinity, End: Infinity, PageUp: 60, PageDown: -60, ArrowLeft: -10, ArrowRight: 10 };
+      const map: Record<string, number> = { Home: -Infinity, End: Infinity, PageUp: 60, PageDown: -60, ArrowLeft: -this.step, ArrowRight: this.step };
       if (!(e.key in map)) return;
       e.preventDefault(); e.stopPropagation();
       const d = map[e.key] as number;
@@ -463,6 +575,8 @@ export class PlayerUI {
 
   setMeta(show: string, line: string, sx = ''): void {
     setHtml(this.$('.pl-ttl'), html`<span class="show">${show}</span><span class="ep">${sx ? html`<span class="sx">${sx}</span> ` : ''}${line}</span>`);
+    // wide screens carry the title in the control row, between the buttons (Netflix)
+    setHtml(this.$('.pl-now'), html`<b>${show}</b>${sx || line ? html` <span>${[sx, line].filter(Boolean).join('  ')}</span>` : ''}`);
   }
 
   setHasNext(has: boolean): void { this.$('.nextbtn').hidden = !has; }
@@ -579,7 +693,7 @@ export class PlayerUI {
     if (TOUCHY() || store.get('player.hintSeen', false)) return;
     store.set('player.hintSeen', true);
     const h = this.$('.pl-toast.hint');
-    setHtml(h, html`<span><kbd>Space</kbd>Pause</span><span class="dot" aria-hidden="true"></span><span><kbd>←</kbd><kbd>→</kbd>10 seconds</span><span class="dot" aria-hidden="true"></span><span><kbd>F</kbd>Full screen</span><span class="dot" aria-hidden="true"></span><span><kbd>C</kbd>Subtitles</span>`);
+    setHtml(h, html`<span><kbd>Space</kbd>Pause</span><span class="dot" aria-hidden="true"></span><span><kbd>←</kbd><kbd>→</kbd>${this.step} seconds</span><span class="dot" aria-hidden="true"></span><span><kbd>F</kbd>Full screen</span><span class="dot" aria-hidden="true"></span><span><kbd>C</kbd>Subtitles</span><span class="dot" aria-hidden="true"></span><span><kbd>?</kbd>All keys</span>`);
     window.clearTimeout(this.hintTimer);
     this.hintTimer = window.setTimeout(() => { h.classList.add('on'); this.hintTimer = window.setTimeout(() => h.classList.remove('on'), 6000); }, delay);
   }
@@ -637,6 +751,9 @@ export class PlayerUI {
     const chip = (name: string, value: string, label: string, cur: string): ReturnType<typeof html> =>
       html`<label class="pl-chip"><input type="radio" name="${name}" value="${value}" ${value === cur ? raw('checked') : ''}><span>${label}</span></label>`;
     const keepOpen = this.root.querySelector('.pl-disc[open]') !== null;
+    // the panels are rebuilt on every change: remember what had the focus
+    const focused = this.$('.pl-sheet').contains(document.activeElement) ? document.activeElement as HTMLElement : null;
+    const again = focused instanceof HTMLInputElement ? `input[name="${focused.name}"][value="${CSS.escape(focused.value)}"]` : focused?.dataset.act?.startsWith('delay') ? `[data-act="${focused.dataset.act}"]` : '';
     setHtml(this.$('#pl-pn-av'), html`<div class="pl-cols">
         <fieldset><legend>Language you hear</legend>${m.audio.length ? m.audio.map(o => opt('audio', o, m.audioNow)) : html`<p class="pl-note">This file has one soundtrack.</p>`}</fieldset>
         <fieldset><legend>Subtitles</legend>${m.subs.map(o => opt('sub', o, m.subsNow))}
@@ -648,9 +765,16 @@ export class PlayerUI {
           <div role="radiogroup" aria-label="Subtitle background"><span>Background</span><div class="pl-seg">${chip('subbox', '0', 'Soft shadow', m.subBox ? '1' : '0')}${chip('subbox', '1', 'Dark box', m.subBox ? '1' : '0')}</div></div>
         </div>
       </details>`);
-    setHtml(this.$('#pl-pn-sp'), html`<fieldset><legend>Playback speed</legend><div class="pl-seg">${m.speeds.map(o => chip('speed', o.value, o.label, m.speedNow))}</div></fieldset><p class="pl-note">Voices keep their natural pitch at every speed.</p>`);
+    setHtml(this.$('#pl-pn-sp'), html`<fieldset><legend>Arrow keys skip</legend><div class="pl-seg">${SEEK_STEPS.map(n => chip('seekstep', String(n), `${n} s`, String(m.step)))}</div>
+        <p class="pl-note">Also J, L, the skip buttons and double-tap. Shift + arrow jumps 60 s.</p></fieldset>
+      <fieldset><legend>Speed</legend><div class="pl-seg">${m.speeds.map(o => chip('speed', o.value, o.label, m.speedNow))}</div></fieldset>
+      <fieldset><legend>Picture</legend><div class="pl-seg">${FITS.map(f => chip('fit', f.value, f.label, m.fit))}</div></fieldset>
+      <fieldset><legend>Subtitle delay</legend>${m.delayOk
+        ? html`<div class="pl-delay"><button class="pl-btn" type="button" data-act="delaydown" aria-label="Subtitles 0.1 seconds earlier">Earlier</button><b>${delayLabel(m.delay)} s</b><button class="pl-btn" type="button" data-act="delayup" aria-label="Subtitles 0.1 seconds later">Later</button><button class="pl-btn" type="button" data-act="delayreset">Reset</button></div>`
+        : html`<p class="pl-note">Turn text subtitles on to move them earlier or later.</p>`}</fieldset>`);
     setHtml(this.$('#pl-pn-q'), html`${m.versions.length > 1 ? html`<fieldset style="margin-bottom:18px"><legend>Version</legend>${m.versions.map(o => opt('version', o, m.versionNow))}</fieldset>` : ''}
       <fieldset><legend>Quality</legend>${m.quality.map(o => opt('quality', o, m.qualityNow))}</fieldset><p class="pl-note">${m.qualityNote}</p>`);
+    if (again) this.$('.pl-sheet').querySelector<HTMLElement>(again)?.focus({ preventScroll: true });
   }
 
   private wireSheet(): void {
@@ -658,7 +782,7 @@ export class PlayerUI {
     this.$('.pl-veil').addEventListener('click', () => this.closeSheet());
     sheet.addEventListener('change', e => {
       const t = e.target as HTMLInputElement;
-      const kind = t.name === 'sub' || t.name === 'audio' || t.name === 'speed' || t.name === 'quality' || t.name === 'version' ? t.name : null;
+      const kind = t.name === 'sub' || t.name === 'audio' || t.name === 'speed' || t.name === 'quality' || t.name === 'version' || t.name === 'fit' ? t.name : t.name === 'seekstep' ? 'step' : null;
       if (kind) { this.host.choose(kind, t.value); return; }
       if (t.name === 'subsz' || t.name === 'subbox') {
         const size = Number((sheet.querySelector('input[name="subsz"]:checked') as HTMLInputElement | null)?.value ?? 1);
@@ -702,8 +826,11 @@ export class PlayerUI {
 
   get isSheetOpen(): boolean { return this.sheetOpen; }
 
+  get isOverlayOpen(): boolean { return this.sheetOpen || this.panels?.isOpen === true; }
+
   openSheet(tab?: 'av' | 'sp' | 'q'): void {
-    if (this.sheetOpen) return;
+    if (this.sheetOpen) { if (tab) this.selectTab(`pl-tab-${tab}`); return; }
+    this.panels.close(false);
     const sheet = this.$('.pl-sheet');
     this.sheetOpener = document.activeElement;
     this.hideResume();
@@ -723,7 +850,10 @@ export class PlayerUI {
     this.sheetOpen = false;
     this.$('.morebtn').setAttribute('aria-expanded', 'false');
     window.setTimeout(() => { if (!this.sheetOpen) sheet.hidden = true; }, RM() ? 180 : 320);
-    ((this.sheetOpener && document.contains(this.sheetOpener) ? this.sheetOpener : this.$('.morebtn')) as HTMLElement).focus({ preventScroll: true });
+    // opened with the mouse: leave the focus with the film; with the keyboard: give it back
+    if (this.mouseOpened) (document.activeElement as HTMLElement | null)?.blur();
+    else ((this.sheetOpener && document.contains(this.sheetOpener) ? this.sheetOpener : this.$('.morebtn')) as HTMLElement).focus({ preventScroll: true });
+    this.mouseOpened = false;
     this.wake();
   }
 

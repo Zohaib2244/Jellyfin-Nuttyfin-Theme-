@@ -7,6 +7,7 @@ import extSub from './fixtures/real-mediasource-external-sub.json';
 import { normaliseChapters, normaliseTrickplay, normaliseVersion, type BaseItemDto, type MediaSourceDto } from '../src/api/normalise';
 import type { MediaItem, MediaSegment } from '../src/api/types';
 import { keyAction, percentOf, stepSpeed } from '../src/pages/watch/keys';
+import { clampDelay, delayLabel, nextFit, validFit, validStep } from '../src/pages/watch/prefs';
 import { conversionNote, jellyfinWebUrl, mediaErrorText, startSeconds } from '../src/pages/watch/playback';
 import { creditsStart, segmentAt, segmentLeft, skipLabel, skipTarget } from '../src/pages/watch/segments';
 import { audioChanged, friendlyLabel, initialAudio, initialSubtitle, modeOf, mustRepackForAudio, subtitleChoices, subtitleSwitch } from '../src/pages/watch/subs';
@@ -126,9 +127,9 @@ describe('keyboard map', () => {
   it('the basics', () => {
     expect(keyAction({ key: ' ' })).toBe('toggle');
     expect(keyAction({ key: 'k' })).toBe('toggle');
-    expect(keyAction({ key: 'ArrowLeft' })).toBe('back10');
-    expect(keyAction({ key: 'J' })).toBe('back10');
-    expect(keyAction({ key: 'l' })).toBe('fwd10');
+    expect(keyAction({ key: 'ArrowLeft' })).toBe('back');
+    expect(keyAction({ key: 'J' })).toBe('back');
+    expect(keyAction({ key: 'l' })).toBe('fwd');
     expect(keyAction({ key: 'f' })).toBe('fullscreen');
     expect(keyAction({ key: 'm' })).toBe('mute');
     expect(keyAction({ key: 'c' })).toBe('subtitles');
@@ -255,5 +256,33 @@ describe('item that cannot be read before playing', () => {
     expect(itemLoadFailure(new ApiError(502, 'server', 'x')).missing).toBe(false);
     expect(itemLoadFailure(new ApiError(0, 'network', 'x')).why).toMatch(/reach the server/);
     expect(itemLoadFailure(new Error('boom')).missing).toBe(false);
+  });
+});
+
+describe('player settings and the VLC keys', () => {
+  it('skips 3 seconds unless 5 or 10 was picked', () => {
+    expect(validStep(undefined)).toBe(3);
+    expect(validStep(7)).toBe(3);
+    expect(validStep('10')).toBe(3);
+    expect(validStep(5)).toBe(5);
+    expect(validStep(10)).toBe(10);
+  });
+  it('shift + arrows is the big jump', () => {
+    expect(keyAction({ key: 'ArrowLeft', shift: true })).toBe('backBig');
+    expect(keyAction({ key: 'ArrowRight', shift: true })).toBe('fwdBig');
+  });
+  it('knows the extra keys', () => {
+    const map: Record<string, string> = { '[': 'speedFineDown', ']': 'speedFineUp', '=': 'speedReset', e: 'frame', t: 'showTime', v: 'subCycle', b: 'audioCycle', g: 'subEarlier', h: 'subLater', a: 'aspect', q: 'episodes', '?': 'help' };
+    for (const [key, action] of Object.entries(map)) expect(keyAction({ key })).toBe(action);
+  });
+  it('cycles the picture fit and keeps the subtitle delay tidy', () => {
+    expect(validFit('nope')).toBe('contain');
+    expect(nextFit('contain')).toBe('cover');
+    expect(nextFit('fill')).toBe('contain');
+    expect(clampDelay(0.1 + 0.2)).toBe(0.3);
+    expect(clampDelay(-99)).toBe(-30);
+    expect(delayLabel(0)).toBe('0');
+    expect(delayLabel(0.5)).toBe('+0.5');
+    expect(delayLabel(-1)).toBe('−1.0');
   });
 });

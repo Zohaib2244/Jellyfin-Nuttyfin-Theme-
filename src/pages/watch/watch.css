@@ -258,6 +258,93 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
 .pl-disc .inner { display: grid; gap: 14px; padding: 2px 0 6px; }
 .pl-disc .inner > div > span { display: block; margin-bottom: 6px; font-size: 13px; color: var(--pl-dim); }
 
+/* ════════ Netflix-style control row, VLC-style extras (12 Dec 2026) ════════ */
+.pl-now { display: none; margin: 0; min-width: 0; flex: 1 1 0; text-align: center; font-size: 16px; color: #f3ecdc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-now b { font-weight: 800; margin-right: 8px; }
+.pl-now span { color: var(--pl-muted); white-space: pre; }
+.pl-top-r { display: none; margin-left: auto; gap: 2px; }
+.pl-rate { min-height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--pl-hair); background: var(--pl-wash); font-family: var(--font-mono); font-size: 13px; }
+.pl-rate[hidden], .pl-ibtn.epsbtn[hidden] { display: none; }
+@media (min-width: 1100px) and (hover: hover) {
+  .pl-now { display: block; padding: 0 20px; }
+  .pl-top .pl-ttl { display: none; }
+  .pl-ctlrow { margin-top: 10px; }
+  .pl-bar .pl-ibtn { width: 52px; height: 52px; }
+  .pl-bar .pl-ibtn svg.i { width: 28px; height: 28px; }
+  .pl-bar .pl-ibtn.play svg.i { width: 34px; height: 34px; }
+  .pl-bar .pl-ibtn svg.i { transition: transform var(--d-small) var(--ease-out); }
+  .pl-bar .pl-ibtn:hover svg.i { transform: scale(1.18); }
+  .pl-track { height: 4px; }
+  .pl-scrub:hover .pl-track, .pl-scrub.drag .pl-track, .pl-scrub:focus-visible .pl-track { height: 8px; }
+  .pl-knob { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: var(--pl-accent); }
+}
+
+/* the seek card's second line, and a quiet pulse on its bar while the picture is on its way */
+.po-sub { margin: 6px 0 0; text-align: right; font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--pl-muted); white-space: nowrap; }
+.po-sub:empty { display: none; }
+.pl-osd.wait .po-bar { animation: po-wait 900ms var(--ease) infinite alternate; }
+@keyframes po-wait { to { opacity: .35; } }
+
+/* right-click menu */
+.pl-menu { position: absolute; z-index: 7; width: 286px; max-height: calc(100% - 16px); overflow-y: auto; padding: 6px; opacity: 0; transform: scale(.96); transform-origin: top left; transition: opacity var(--d-small) var(--ease), transform var(--d-small) var(--ease); }
+.pl-menu.on { opacity: 1; transform: none; }
+.pl-menu[hidden], .pl-help[hidden], .pl-eps[hidden] { display: none; }
+.pl-menu > button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 14.5px; }
+.pl-menu > button:hover, .pl-menu > button:focus-visible { background: var(--pl-wash); }
+.pl .pl-menu :focus-visible { outline-offset: -2px; }
+.pl .pl-menu:focus { outline: 0; }
+.pl-menu kbd, .pl-help kbd { font-family: var(--font-mono); font-size: 11.5px; color: var(--pl-muted); white-space: pre; }
+.pl-menu hr { border: 0; border-top: 1px solid var(--pl-hair); margin: 6px 4px; }
+.pl-menu .grp { padding: 4px 10px 6px; }
+.pl-menu .grp p { margin: 0 0 4px; font-size: 12.5px; color: var(--pl-muted); }
+.pl-menu .grp div { display: flex; gap: 4px; }
+.pl-menu .grp button { flex: 1; min-width: 0; min-height: 32px; padding: 0 2px; border-radius: 7px; border: 1px solid var(--pl-hair); background: none; color: var(--pl-muted); font-size: 13px; }
+.pl-menu .grp button:hover { background: var(--pl-wash); color: var(--pl-text); }
+.pl-menu .grp button[aria-checked="true"] { background: #f3ecdc; border-color: #f3ecdc; color: #16120d; font-weight: 700; }
+
+/* keyboard shortcuts */
+.pl-help { position: absolute; z-index: 7; left: 50%; top: 50%; width: min(680px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 12px 22px 20px; opacity: 0; transform: translate(-50%, -48%); transition: opacity var(--d-med) var(--ease), transform var(--d-med) var(--ease-out); }
+.pl-help.on { opacity: 1; transform: translate(-50%, -50%); }
+.pl-help .hd, .pl-eps .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pl-help h2, .pl-eps h2 { margin: 0; font-size: 20px; }
+.pl-help dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin: 8px 0 0; }
+.pl-help dl > div { display: flex; align-items: center; gap: 12px; min-height: 32px; border-bottom: 1px solid var(--pl-hair); }
+.pl-help dt { flex: 0 0 108px; }
+.pl-help dt kbd { color: var(--pl-text); }
+.pl-help dd { margin: 0; font-size: 14px; color: var(--pl-muted); }
+
+/* episodes drawer */
+.pl-eps { position: absolute; z-index: 6; top: 0; right: 0; bottom: 0; width: min(440px, 100%); display: flex; flex-direction: column; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); background: #120f0b; border-left: 1px solid var(--pl-hair); box-shadow: -20px 0 50px rgba(0, 0, 0, .5); transform: translateX(102%); transition: transform var(--d-large) var(--ease-out); }
+.pl-eps.on { transform: none; }
+.pl.has-drawer .pl-osd { display: none; }
+.pl-eps .hd { padding-left: 8px; }
+.pl-eps .seasons { display: flex; gap: 6px; flex: none; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.pl-eps .seasons button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--pl-hair); background: none; color: var(--pl-muted); font-weight: 700; font-size: 14px; }
+.pl-eps .seasons button[aria-pressed="true"] { background: #f3ecdc; border-color: #f3ecdc; color: #16120d; }
+.pl-eps ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; scrollbar-color: var(--pl-line) transparent; }
+.pl-eps li button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; border-radius: 12px; background: none; text-align: left; transition: background var(--d-micro) var(--ease); }
+.pl-eps li button:hover, .pl-eps li button:focus-visible { background: var(--pl-wash); }
+.pl .pl-eps li button:focus-visible { outline-offset: -2px; }
+.pl-eps li button[aria-current="true"] { background: color-mix(in srgb, var(--pl-accent) 18%, transparent); box-shadow: inset 3px 0 0 var(--pl-accent); }
+.pl-eps .th { position: relative; flex: none; width: 132px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: #221d15; }
+.pl-eps .th img { width: 100%; height: 100%; object-fit: cover; }
+.pl-eps .th i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--pl-accent); }
+.pl-eps .tx { min-width: 0; display: grid; gap: 4px; }
+.pl-eps .tx b { font-size: 14.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pl-eps .tx small { font-size: 12.5px; color: var(--pl-muted); }
+
+.pl-delay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pl-delay b { min-width: 64px; text-align: center; font-family: var(--font-mono); font-size: 15px; font-variant-numeric: tabular-nums; }
+#pl-pn-sp fieldset + fieldset { margin-top: 16px; }
+#pl-pn-sp .pl-note { margin-top: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-menu, .pl-eps { transform: none !important; transition: none !important; }
+  .pl-help { transform: translate(-50%, -50%) !important; transition: none !important; }
+  .pl-osd.wait .po-bar { animation: none; }
+  .pl-bar .pl-ibtn svg.i { transition: none !important; }
+}
+
 /* ════════ Touch / small screens ════════ */
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
   .pl { --pl-gut: 18px; }
@@ -282,6 +369,11 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
   .pl-ends .pe-at { display: none; }
   .pl-toast.resume { bottom: calc(126px + env(safe-area-inset-bottom)); }
   .pl-toast.hint { display: none; }
+  /* episodes and playback settings move to the top right, where there is room */
+  .pl-top-r { display: flex; }
+  .pl-bar .gearbtn, .pl-bar .epsbtn, .pl-rate { display: none; }
+  .pl-eps { width: 100%; border-left: 0; }
+  .pl-help dl { grid-template-columns: 1fr; }
   /* sheets become bottom sheets */
   .pl-sheet { left: 0; right: 0; bottom: 0; width: auto; max-height: calc(100% - 56px); border-radius: 20px 20px 0 0; border-bottom: 0; transform: translateY(40px); padding-bottom: env(safe-area-inset-bottom); }
   .pl-sheet.on { transform: none; }

@@ -86,4 +86,5 @@ Owner: "the website is missing some much needed animations": add them everywhere
 - Marking watched/unwatched never rebuilds the page: state is patched into the existing elements and pictures are never re-created.
 - Picture placeholders are background layers only. Never use ::before/::after on .ph: components own those for their gradients, and a placeholder animation there makes finished pictures flicker.
 - Lists that scroll inside a tile never slice a row hard: rows keep their height (flex: 0 0 auto) and the bottom edge fades.
+- Player (VLC + Netflix): the arrow keys skip 3 s by default; 3 / 5 / 10 is changed inside the player (right-click menu or Playback settings) and also drives J, L, the skip buttons and double-tap. Shift + arrows = 60 s. The seek card stays until the picture has arrived. Right-click menu, wheel volume and VLC's keys (? lists them), an episodes drawer for shows, the title in the control row on wide screens. A button clicked with the mouse gives the focus back so Space and the arrows always reach the film.
 

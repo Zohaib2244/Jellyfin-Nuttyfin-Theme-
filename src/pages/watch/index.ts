@@ -10,6 +10,8 @@ import { validPrefs, type PlayPrefs } from '../details/target';
 import type { Backend } from '../../api/backend';
 import type { Episode, MediaItem, MediaSegment, PlaybackInfo, PlaybackReport, TrickplayInfo } from '../../api/types';
 import { clock } from '../../lib/format';
+import type { MenuAct, MenuState } from './panels';
+import { clampDelay, delayLabel, nextFit, validFit, validStep, type Fit } from './prefs';
 import { html } from '../../lib/html';
 import { store } from '../../lib/storage';
 import { openSubFind } from '../common/subfind';
@@ -25,7 +27,7 @@ import { Reporter } from './report';
 import { creditsStart, segmentAt, segmentLeft, skipLabel, skipTarget } from './segments';
 import { DEFAULT_SUBSTYLE, friendlyLabel, initialSubtitle, subtitleChoices, subtitleHint, subtitleSwitch, TrackManager, type SubStyle } from './subs';
 import { chapterAt, chapterTicks, preloadSheets, tileAt, tileStyle } from './trickplay';
-import { clamp, leftText, parseTime, spoken } from './timefmt';
+import { clamp, fmt, leftText, parseTime, spoken } from './timefmt';
 
 const UPNEXT_SECS = 12;
 const QUALITY_LABEL: Record<Quality, { label: string; hint: string }> = {
@@ -44,6 +46,10 @@ class Player {
   private reporter: Reporter | null = null;
   private segments: MediaSegment[] = [];
   private next: Episode | null = null;
+  private episodes: Episode[] = [];
+  private step = validStep(store.get<number>('player.seekStep', 3));
+  private fit: Fit = validFit(store.get<string>('player.fit', 'contain'));
+  private delaySecs = 0;
   private trickplay: TrickplayInfo | null = null;
   private choice: SessionChoice;
   private subStyle: SubStyle;
@@ -80,7 +86,9 @@ class Player {
       toggle: () => this.toggle(), seekBy: (d, how) => this.seekBy(d, how), seekTo: t => this.seekTo(t), mute: () => this.toggleMute(),
       setVolume: v => this.setVolume(v), skip: () => this.skip(), next: () => this.playNext(), watchCredits: () => this.watchCredits(),
       pip: () => void this.togglePip(), fullscreen: () => void this.toggleFullscreen(), back: () => this.goBack(),
-      choose: (k, v) => void this.choose(k, v), subStyle: (s, b) => this.setSubStyle(s, b), retry: () => void this.retry(), findSubs: () => void this.findSubs(),
+      delay: dir => this.nudgeDelay(dir), nudgeVolume: dir => this.setVolume(this.video.volume + dir * 0.05, true),
+      menuState: () => this.menuState(), menuAct: a => this.menuAct(a), openEpisodes: () => this.openEpisodes(), playEpisode: id => this.playEpisode(this.episodes.find(e => e.id === id)),
+      choose: (k, v) => { if (k === 'step') this.setStep(Number(v)); else if (k === 'fit') this.setFit(validFit(v)); else void this.choose(k, v); }, subStyle: (s, b) => this.setSubStyle(s, b), retry: () => void this.retry(), findSubs: () => void this.findSubs(),
       startOver: () => { this.seekTo(0); this.ui.hideResume(); this.ui.announce('Starting from the beginning'); },
       again: () => { this.ui.showEnd(null); this.ended = false; this.upDismissed = false; this.seekTo(0); void this.video.play().catch(() => undefined); },
       peek: t => this.peekFor(t), duration: () => this.duration,
@@ -88,6 +96,8 @@ class Player {
     this.video = this.ui.video;
     this.tracks = new TrackManager(this.video, text => this.ui.setCue(text));
     this.ui.setSubStyle(this.subStyle.size, this.subStyle.box);
+    this.ui.setStep(this.step);
+    this.ui.setFit(this.fit);
     this.video.volume = clamp(store.get<number>('player.volume', 0.8), 0, 1);
     this.video.muted = store.get<boolean>('player.muted', false);
     this.video.playbackRate = clamp(store.get<number>('player.speed', 1), 0.25, 4);
@@ -143,6 +153,10 @@ class Player {
     this.ui.setHasNext(false);
     this.trickplay = null;
     this.next = null;
+    this.episodes = [];
+    if (item.kind !== 'episode') this.ui.setHasEpisodes(false);
+    this.delaySecs = 0;
+    this.tracks.setDelay(0);
     this.segments = [];
     this.ui.setTicks([]);
     void this.loadSidecars(item, my);
@@ -158,7 +172,9 @@ class Player {
       const sorted = [...eps].filter(e => !e.missing).sort((a, b) => a.season - b.season || a.episode - b.episode);
       const i = sorted.findIndex(e => e.id === item.id);
       this.next = i >= 0 ? sorted[i + 1] ?? null : null;
+      this.episodes = sorted;
       this.ui.setHasNext(!!this.next);
+      this.ui.setHasEpisodes(sorted.length > 1);
     }).catch(() => undefined) : Promise.resolve();
     await Promise.all([seg, nxt]);
   }
@@ -219,6 +235,7 @@ class Player {
       if (my !== this.generation) return;
       this.paintAll(true);
       v.playbackRate = clamp(store.get<number>('player.speed', 1), 0.25, 4);
+      this.ui.setRate(v.playbackRate);
       void v.play().catch((e: unknown) => {
         // the browser blocks sound before the first tap on a freshly opened tab: wait for a press instead of failing
         if (e instanceof DOMException && e.name === 'NotAllowedError') { this.ui.setBusy(false); this.ui.setPlaying(false, true); this.showPauseSoon(); }
@@ -313,7 +330,7 @@ class Player {
     this.on('ended', () => this.finish());
     this.on('volumechange', () => { store.set('player.volume', this.video.volume); store.set('player.muted', this.video.muted); this.ui.paintVolume(this.video.volume, this.video.muted); });
     // the end time depends on the speed: repaint it straight away
-    this.on('ratechange', () => { if (this.video.playbackRate !== 1 || store.has('player.speed')) store.set('player.speed', this.video.playbackRate); this.paintMenus(); this.paintEnds(); });
+    this.on('ratechange', () => { if (this.video.playbackRate !== 1 || store.has('player.speed')) store.set('player.speed', this.video.playbackRate); this.ui.setRate(this.video.playbackRate); this.paintMenus(); this.paintEnds(); });
     this.on('error', () => void this.onVideoError());
   }
 
@@ -321,10 +338,10 @@ class Player {
     const onKey = (e: KeyboardEvent): void => {
       if ((e.target as HTMLElement | null)?.closest?.('input[type="text"], textarea, select, .scrim')) return;
       const facts = this.ui.focusFacts();
-      const a = keyAction({ key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, sheetOpen: this.ui.isSheetOpen, ...facts });
+      const a = keyAction({ key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, sheetOpen: this.ui.isOverlayOpen, ...facts });
       if (!a) { if (e.key === 'Tab') this.ui.wake(); return; }
       if (a === 'escape') {
-        if (this.ui.isSheetOpen) { this.ui.closeSheet(); e.preventDefault(); } else if (document.fullscreenElement) { /* the browser leaves full screen itself */ } else if (this.ui.controlsVisible && !this.video.paused) { this.ui.hide(); e.preventDefault(); }
+        if (this.ui.isSheetOpen) { this.ui.closeSheet(); e.preventDefault(); } else if (this.ui.panels.isOpen) { this.ui.panels.close(); e.preventDefault(); } else if (document.fullscreenElement) { /* the browser leaves full screen itself */ } else if (this.ui.controlsVisible && !this.video.paused) { this.ui.hide(); e.preventDefault(); }
         return;
       }
       e.preventDefault();
@@ -332,17 +349,29 @@ class Player {
       if (pct != null) { this.seekTo(this.duration * pct / 100); this.ui.wake(); return; }
       switch (a) {
         case 'toggle': this.toggle(); break;
-        case 'back10': this.seekBy(-10, 'key'); break;
-        case 'fwd10': this.seekBy(10, 'key'); break;
-        case 'volUp': this.setVolume(this.video.volume + 0.1, true); break;
-        case 'volDown': this.setVolume(this.video.volume - 0.1, true); break;
+        case 'back': this.seekBy(-this.step, 'key'); break;
+        case 'fwd': this.seekBy(this.step, 'key'); break;
+        case 'backBig': this.seekBy(-60, 'key'); break;
+        case 'fwdBig': this.seekBy(60, 'key'); break;
+        case 'volUp': this.setVolume(this.video.volume + 0.05, true); break;
+        case 'volDown': this.setVolume(this.video.volume - 0.05, true); break;
         case 'fullscreen': void this.toggleFullscreen(); break;
         case 'mute': this.toggleMute(); break;
         case 'subtitles': this.toggleSubs(); break;
         case 'skip': this.skip(); break;
         case 'next': if (this.next) this.playNext(); break;
         case 'pip': void this.togglePip(); break;
-        case 'speedUp': case 'speedDown': { const s = stepSpeed(this.video.playbackRate, a === 'speedUp' ? 1 : -1); this.video.playbackRate = s; this.ui.osd(speedOsd(s)); this.ui.announce(s === 1 ? 'Speed normal' : `Speed ${s}`); break; }
+        case 'speedUp': case 'speedDown': this.speedTo(stepSpeed(this.video.playbackRate, a === 'speedUp' ? 1 : -1)); break;
+        case 'speedFineUp': case 'speedFineDown': this.speedTo(clamp(Math.round((this.video.playbackRate + (a === 'speedFineUp' ? 0.1 : -0.1)) * 10) / 10, 0.3, 4)); break;
+        case 'speedReset': this.speedTo(1); break;
+        case 'frame': this.frameStep(); break;
+        case 'showTime': this.showTime(); break;
+        case 'subCycle': this.cycleSubs(); break;
+        case 'audioCycle': this.cycleAudio(); break;
+        case 'subEarlier': case 'subLater': this.nudgeDelay(a === 'subLater' ? 1 : -1); break;
+        case 'aspect': this.setFit(nextFit(this.fit)); break;
+        case 'episodes': this.openEpisodes(); break;
+        case 'help': this.ui.panels.openHelp(); break;
         case 'chapterPrev': case 'chapterNext': this.chapterStep(a === 'chapterNext' ? 1 : -1); break;
       }
       this.ui.wake();
@@ -471,6 +500,7 @@ class Player {
       versions: versions.map(x => ({ value: x.id, label: x.name.replace(/\.[a-z0-9]{2,4}$/i, '') || `${x.height ?? ''}p`, hint: [x.height ? `${x.height}p` : '', x.videoCodec?.toUpperCase()].filter(Boolean).join(' · ') })),
       versionNow: this.choice.version ?? '',
       subSize: this.subStyle.size, subBox: this.subStyle.box,
+      step: this.step, fit: this.fit, delay: this.delaySecs, delayOk: this.hasTextSubs,
     };
     this.ui.setMenus(m);
   }
@@ -491,9 +521,103 @@ class Player {
   }
 
   private seekBy(d: number, how?: 'tap' | 'key'): void {
+    const before = this.ui.osdShowing;
     this.seekTo(this.position + d);
-    if (how !== 'tap') this.ui.osd(seekOsd(d, this.ui.osdShowing));
+    if (how !== 'tap') {
+      const t = this.position, len = this.duration;
+      this.ui.seekCard({ ...seekOsd(d, before), sub: len ? `${fmt(t)} / ${fmt(len)}` : fmt(t), level: len ? t / len : undefined }, () => !this.disposed && (this.video.seeking || this.video.readyState < 3));
+    }
     this.ui.wake();
+  }
+
+  /* ───────── in-player settings and VLC's extras ───────── */
+  private setStep(n: number): void {
+    this.step = validStep(n);
+    store.set('player.seekStep', this.step);
+    this.ui.setStep(this.step);
+    this.paintMenus();
+    this.ui.osd({ icon: 'ff', value: String(this.step), unit: 's', sub: 'Arrow keys skip' }, 1600);
+    this.ui.announce(`Arrow keys now skip ${this.step} seconds`);
+  }
+
+  private setFit(fit: Fit): void {
+    this.fit = fit;
+    store.set('player.fit', fit);
+    this.ui.setFit(fit);
+    this.paintMenus();
+    const name = fit === 'contain' ? 'Fit' : fit === 'cover' ? 'Fill' : 'Stretch';
+    this.ui.osd({ icon: 'full', label: `Picture: ${name}` }, 1600);
+    this.ui.announce(`Picture: ${name}`);
+  }
+
+  private speedTo(s: number): void {
+    this.video.playbackRate = s;
+    this.ui.osd(speedOsd(s));
+    this.ui.announce(s === 1 ? 'Speed normal' : `Speed ${s}`);
+  }
+
+  private get hasTextSubs(): boolean { return this.choice.sub >= 0 && !this.info?.subtitleBurnedIn; }
+
+  private nudgeDelay(dir: -1 | 0 | 1): void {
+    if (!this.hasTextSubs) { this.ui.osd({ icon: 'cc', label: 'Turn text subtitles on first' }, 1800); return; }
+    this.delaySecs = dir ? clampDelay(this.delaySecs + dir * 0.1) : 0;
+    this.tracks.setDelay(this.delaySecs);
+    this.paintMenus();
+    this.ui.osd({ icon: 'cc', value: delayLabel(this.delaySecs), unit: 's', sub: 'Subtitle delay' }, 1600);
+    this.ui.announce(`Subtitle delay ${delayLabel(this.delaySecs)} seconds`);
+  }
+
+  private frameStep(): void {
+    this.video.pause();
+    this.video.currentTime = Math.min(this.position + 1 / 30, Math.max(0, this.duration - 0.1));
+  }
+
+  private showTime(): void {
+    const t = this.position, d = this.duration;
+    this.ui.osd({ icon: 'clock', value: fmt(t), sub: d ? `${fmt(Math.max(0, d - t))} left of ${fmt(d)}` : '', level: d ? t / d : undefined }, 2400);
+  }
+
+  private cycleSubs(): void {
+    const v = this.info?.version ?? this.item?.versions?.[0];
+    if (!v?.subtitles.length) { this.ui.osd({ icon: 'cc', label: 'No subtitles in this file' }, 1800); return; }
+    const all = [-1, ...subtitleChoices(v).map(s => s.index)];
+    void this.choose('sub', String(all[(all.indexOf(this.choice.sub) + 1) % all.length]));
+  }
+
+  private cycleAudio(): void {
+    const v = this.info?.version ?? this.item?.versions?.[0];
+    if (!v || v.audio.length < 2) { this.ui.osd({ icon: 'vol', label: 'Only one soundtrack' }, 1800); return; }
+    const next = v.audio[(v.audio.findIndex(a => a.index === this.choice.audio) + 1) % v.audio.length];
+    if (!next) return;
+    this.ui.osd({ icon: 'vol', label: friendlyLabel(next.label) }, 2200);
+    void this.choose('audio', String(next.index));
+  }
+
+  private menuState(): MenuState {
+    return { playing: !this.video.paused, step: this.step, speed: this.video.playbackRate, fit: this.fit, hasNext: !!this.next, hasEpisodes: this.episodes.length > 1, pip: document.pictureInPictureEnabled, fullscreen: !!document.fullscreenElement };
+  }
+
+  private menuAct(a: MenuAct): void {
+    switch (a) {
+      case 'toggle': this.toggle(); break;
+      case 'back': this.seekBy(-this.step, 'key'); break;
+      case 'fwd': this.seekBy(this.step, 'key'); break;
+      case 'subs': this.ui.openSheet('av'); break;
+      case 'episodes': this.openEpisodes(); break;
+      case 'next': if (this.next) this.playNext(); break;
+      case 'pip': void this.togglePip(); break;
+      case 'fs': void this.toggleFullscreen(); break;
+      case 'help': this.ui.panels.openHelp(); break;
+    }
+  }
+
+  private openEpisodes(): void {
+    if (this.episodes.length < 2) return;
+    const here = this.duration ? (this.position / this.duration) * 100 : 0;
+    this.ui.panels.openEpisodes(this.episodes.map(e => ({
+      id: e.id, season: e.season, number: e.episodeEnd ? `${e.episode}-${e.episodeEnd}` : String(e.episode), name: e.name, runtime: e.runtimeMin,
+      img: e.imageTags.primary ? imageUrl(e.id, 'Primary', { maxWidth: 320, tag: e.imageTags.primary }) : undefined, percent: e.id === this.id ? here : e.progress?.percent ?? 0, played: e.played,
+    })), this.id);
   }
 
   private chapterStep(dir: 1 | -1): void {
@@ -504,7 +628,7 @@ class Player {
   }
 
   private setVolume(v: number, show = false): void {
-    const nv = clamp(Math.round(v * 10) / 10, 0, 1);
+    const nv = clamp(Math.round(v * 100) / 100, 0, 1);
     this.video.volume = nv; this.video.muted = nv === 0;
     if (show) { this.ui.osd(volumeOsd(nv, nv === 0)); this.ui.announce(nv === 0 ? 'Muted' : `Volume ${Math.round(nv * 100)} percent`); }
   }
@@ -666,9 +790,11 @@ class Player {
     });
   }
 
-  /** In place, so full screen survives: report this one finished, then start the next. */
-  private playNext(): void {
-    const n = this.next; if (!n) return;
+  private playNext(): void { this.playEpisode(this.next ?? undefined); }
+
+  /** In place, so full screen survives: report this one finished, then start the other. */
+  private playEpisode(n: Episode | undefined): void {
+    if (!n) return;
     this.upDismissed = true;
     this.ui.setUpNext(null, 0, UPNEXT_SECS, false);
     this.ui.announce(`Now playing episode ${n.episode}, ${n.name}`);

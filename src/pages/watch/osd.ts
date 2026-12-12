@@ -9,6 +9,8 @@ export interface Osd {
   unit?: string;
   /** plain text line (used instead of value for longer messages) */
   label?: string;
+  /** small second line under the value ("12:41 / 22:10") */
+  sub?: string;
   /** 0..1: draws the thin level bar */
   level?: number;
   /** muted look: the bar keeps the old level but greys out */

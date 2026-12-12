@@ -79,6 +79,8 @@ export const DEFAULT_SUBSTYLE: SubStyle = { size: 1, box: false };
 /* ── DOM: one <track> kept in step with the choice ── */
 export class TrackManager {
   private track: HTMLTrackElement | null = null;
+  private delay = 0;
+  private readonly original = new WeakMap<TextTrackCue, readonly [number, number]>();
   constructor(private readonly video: HTMLVideoElement, private readonly onCue: (text: string) => void) {}
 
   /** Show `index` (-1 = off). */
@@ -92,6 +94,7 @@ export class TrackManager {
     el.srclang = t.language?.slice(0, 3) || 'und';
     el.src = subtitleVttUrl(itemId, version.id, index, token);
     el.default = true;
+    el.addEventListener('load', () => this.retime());
     this.video.appendChild(el);
     this.track = el;
     // our own cue line (styled like the rest of the player) instead of the browser's: keep the native one hidden
@@ -101,6 +104,18 @@ export class TrackManager {
       const cues = Array.from(tt.activeCues ?? []) as VTTCue[];
       this.onCue(cues.map(c => c.text.replace(/<[^>]+>/g, '').replace(/\{\\[^}]*\}/g, '')).join('\n'));
     });
+  }
+
+  /** Move every line earlier (negative) or later. Kept until told otherwise, across track changes. */
+  setDelay(seconds: number): void { this.delay = seconds; this.retime(); }
+
+  private retime(): void {
+    for (const c of Array.from(this.track?.track.cues ?? [])) {
+      const [from, to] = this.original.get(c) ?? [c.startTime, c.endTime];
+      this.original.set(c, [from, to]);
+      c.startTime = Math.max(0, from + this.delay);
+      c.endTime = Math.max(0, to + this.delay);
+    }
   }
 
   clear(): void {

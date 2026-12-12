@@ -1,8 +1,11 @@
 /** Keyboard map for the player. Pure: key event facts in, an action name out. */
 
 export type KeyAction =
-  | 'toggle' | 'back10' | 'fwd10' | 'volUp' | 'volDown' | 'fullscreen' | 'mute' | 'subtitles' | 'skip' | 'next' | 'pip'
-  | 'speedUp' | 'speedDown' | 'chapterPrev' | 'chapterNext' | 'escape' | `percent${number}`;
+  | 'toggle' | 'back' | 'fwd' | 'backBig' | 'fwdBig' | 'volUp' | 'volDown' | 'fullscreen' | 'mute' | 'subtitles' | 'skip' | 'next' | 'pip'
+  | 'speedUp' | 'speedDown' | 'speedFineUp' | 'speedFineDown' | 'speedReset' | 'chapterPrev' | 'chapterNext' | 'escape'
+  // VLC's keys
+  | 'frame' | 'showTime' | 'subCycle' | 'audioCycle' | 'subEarlier' | 'subLater' | 'aspect'
+  | 'episodes' | 'help' | `percent${number}`;
 
 export interface KeyFacts {
   key: string;
@@ -28,8 +31,10 @@ export function keyAction(k: KeyFacts): KeyAction | null {
   const key = k.key.length === 1 ? k.key.toLowerCase() : k.key;
   switch (key) {
     case ' ': case 'k': return 'toggle';
-    case 'j': case 'ArrowLeft': return 'back10';
-    case 'l': case 'ArrowRight': return 'fwd10';
+    case 'j': return 'back';
+    case 'l': return 'fwd';
+    case 'ArrowLeft': return k.shift ? 'backBig' : 'back';
+    case 'ArrowRight': return k.shift ? 'fwdBig' : 'fwd';
     case 'ArrowUp': return 'volUp';
     case 'ArrowDown': return 'volDown';
     case 'f': return 'fullscreen';
@@ -40,6 +45,18 @@ export function keyAction(k: KeyFacts): KeyAction | null {
     case 'n': return k.shift ? 'next' : null;
     case '<': return 'speedDown';
     case '>': return 'speedUp';
+    case '[': return 'speedFineDown';
+    case ']': return 'speedFineUp';
+    case '=': return 'speedReset';
+    case 'e': return 'frame';
+    case 't': return 'showTime';
+    case 'v': return 'subCycle';
+    case 'b': return 'audioCycle';
+    case 'g': return 'subEarlier';
+    case 'h': return 'subLater';
+    case 'a': return 'aspect';
+    case 'q': return 'episodes';
+    case '?': return 'help';
     case 'PageUp': return 'chapterPrev';
     case 'PageDown': return 'chapterNext';
     default:
