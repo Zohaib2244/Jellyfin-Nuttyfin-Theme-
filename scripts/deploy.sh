@@ -131,6 +131,9 @@ install() {
   [ -n "$old_link" ] || die "$WEB_ROOT/current is missing; this script updates an existing install"
 
   work=$(mktemp -d "$STATE_DIR/.work-XXXXXX")
+  # The state folder is setgid and new folders inherit that bit. Under the unit's RestrictSUIDSGID= any chmod that keeps
+  # it is refused ("Operation not permitted"), so drop it before anything is created inside.
+  chmod g-s "$work"
   # Anything unexpected from here on: put back what we changed, record it, alert.
   undo() {
     local why=$1
