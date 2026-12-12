@@ -69,14 +69,22 @@ export class SeerrClient implements SeerrApi {
   /** Called by the Jellyfin client after a password sign-in. Never throws. */
   async connect(username: string, password: string): Promise<boolean> {
     try {
+      await this.logout(); // never let a previous person's Seerr cookie survive into this sign-in
       const me = await this.http<{ id?: number; permissions?: number }>('/auth/jellyfin', { method: 'POST', body: { username, password }, timeoutMs: 8000 });
       this.seerrUserId = me.id ?? null;
       this.perms = me.permissions ?? 0; // phase5-7
       this.ok = true;
     } catch {
       this.ok = false;
+      await this.logout();
     }
     return this.ok;
+  }
+
+  /** Drops Seerr's session cookie. Without this the cookie outlives a Jellyfin sign-out and the next person on this browser
+   *  silently acts as the previous one (their requests land under, and are auto-approved for, the old account). Never throws. */
+  async logout(): Promise<void> {
+    try { await this.http('/auth/logout', { method: 'POST', timeoutMs: 4000 }); } catch { /* no session, or Seerr is down */ }
   }
 
   reset(): void { this.ok = null; this.seerrUserId = null; this.probing = null; this.desk.reset(); /* phase5-7 */ }
@@ -86,7 +94,11 @@ export class SeerrClient implements SeerrApi {
     if (this.ok !== null) return this.ok;
     this.probing ??= (async () => {
       try {
-        const me = await this.http<{ id?: number; permissions?: number }>('/auth/me', { timeoutMs: 6000 });
+        const me = await this.http<{ id?: number; permissions?: number; jellyfinUsername?: string; username?: string; displayName?: string }>('/auth/me', { timeoutMs: 6000 });
+        // The cookie must belong to the person signed in here; a leftover one from someone else is dropped, not adopted.
+        const mine = (this.getUser()?.name ?? '').trim().toLowerCase();
+        const theirs = [me.jellyfinUsername, me.username, me.displayName].map(n => (n ?? '').trim().toLowerCase());
+        if (!mine || !theirs.includes(mine)) { await this.logout(); throw new Error('seerr session belongs to someone else'); }
         this.seerrUserId = me.id ?? null;
         this.perms = me.permissions ?? 0; // phase5-7
         this.ok = true;

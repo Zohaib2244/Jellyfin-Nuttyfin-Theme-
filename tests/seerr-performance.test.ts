@@ -8,7 +8,7 @@ function server() {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const path = new URL(url, 'http://localhost').pathname;
     paths.push(path);
-    const body = path.endsWith('/auth/me') ? { id: 1, permissions: 2 }
+    const body = path.endsWith('/auth/me') ? { id: 1, permissions: 2, jellyfinUsername: user.name }
       : path.endsWith('/request') ? { pageInfo: { results: 2 }, results: [
         { id: 1, type: 'movie', status: 1, media: { tmdbId: 10 } },
         { id: 2, type: 'movie', status: 2, media: { tmdbId: 10 } },
@@ -59,5 +59,21 @@ describe('metadata concurrency', () => {
     expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(7);
     await expect(limit(() => { throw new Error('sync'); })).rejects.toThrow('sync');
     await expect(limit(async () => 'next')).resolves.toBe('next');
+  });
+});
+
+describe('Seerr session ownership', () => {
+  it('refuses a leftover Seerr cookie that belongs to a different person and logs it out', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const path = new URL(url, 'http://localhost').pathname;
+      calls.push(`${init?.method ?? 'GET'} ${path}`);
+      const body = path.endsWith('/auth/me') ? { id: 1, permissions: 2, jellyfinUsername: 'previousperson' } : {};
+      return new Response(JSON.stringify(body), { status: 200 });
+    }));
+    const client = new SeerrClient(() => ({ ...user, name: 'newkid' }));
+    expect(await client.available()).toBe(false);
+    expect(calls).toContain('POST /seerr/api/v1/auth/logout');
+    expect(await client.requests()).toEqual([]);
   });
 });

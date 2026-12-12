@@ -155,6 +155,7 @@ export class JellyfinBackend implements Backend {
   async signOut(): Promise<void> {
     const wasSignedIn = !!this.token;
     if (wasSignedIn) { try { await this.http('/Sessions/Logout', { method: 'POST', expect401: true, timeoutMs: 4000 }); } catch { /* the token may already be dead */ } }
+    await this.seerr.logout();
     this.seerr.reset();
     this.helper.reset(); // phase5-7
     this.clear();
@@ -170,6 +171,7 @@ export class JellyfinBackend implements Backend {
   /** A 401 on a normal call: the token is dead. */
   private expire(): void {
     if (!this.token) return;
+    void this.seerr.logout();
     this.seerr.reset();
     this.clear();
     if (!location.hash.startsWith('#/login')) location.hash = '#/login';
