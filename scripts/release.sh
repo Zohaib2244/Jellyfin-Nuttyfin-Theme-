@@ -66,7 +66,7 @@ esac
 git rev-parse -q --verify "refs/tags/$next" > /dev/null && die "$next already exists"
 
 echo; echo "release $next  (previous: ${last:-none})"
-git log --oneline "${last:+$last..}HEAD" | head -30
+git log --oneline --max-count=30 "${last:+$last..}HEAD"
 echo
 push_note=""; [ "$has_origin" = 1 ] && push_note=" and push main + tag to origin"
 if [ "$YES" != 1 ]; then

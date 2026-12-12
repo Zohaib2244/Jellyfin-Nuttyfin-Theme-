@@ -78,7 +78,8 @@ jobs:
         run: |
           set -euo pipefail
           range=${PREV:+$PREV..}HEAD
-          { git log --no-merges --format='- %s' "$range" | head -60
+          # git limits itself: piping into head kills git log (exit 141) once there are more than 60 commits
+          { git log --no-merges --max-count=60 --format='- %s' "$range"
             [ -n "$PREV" ] && printf '\nChanges since %s.\n' "$PREV"; true; } > notes.md
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" out/* --clobber
