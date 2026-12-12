@@ -27,7 +27,8 @@ export function downloadWords(d: EpisodeDownload, owner: boolean): DownloadWords
     case 'waiting': return { kind: 'coming', tag: 'Queued', line: 'Waiting to start', note: 'It is in the download queue.', ...bar };
     case 'paused': return { kind: 'stuck', tag: `Paused${pct}`, line: `Download paused${pct && ` at${pct}`}`, note: owner ? 'It is paused in the downloader.' : 'The owner has paused it.', ...bar };
     case 'stalled': return { kind: 'stuck', tag: `Stalled${pct}`, line: `Download stalled${pct && ` at${pct}`}`, note: 'Nobody is sharing it right now. It carries on by itself if someone comes back.', ...bar };
-    case 'blocked': return { kind: 'stuck', tag: 'Needs a look', line: 'Downloaded, but not added', note: owner ? 'Sonarr could not add the file by itself. Look under Activity in Sonarr.' : 'The owner has to finish adding it.' };
+    // Sonarr's "import blocked" covers the whole download: this file may not even be in it (skipped in a pack)
+    case 'blocked': return { kind: 'stuck', tag: 'Needs a look', line: 'Stuck in Sonarr', note: owner ? 'Sonarr could not add it from the download. Look under Activity in Sonarr.' : 'The owner has to finish adding it.' };
     case 'failed': return { kind: 'stuck', tag: 'Problem', line: 'Download problem', note: owner ? 'The downloader reports a problem with it. Look under Activity in Sonarr.' : 'The download ran into a problem.', ...bar };
   }
 }
