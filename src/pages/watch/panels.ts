@@ -138,6 +138,10 @@ export class Panels {
   private paintList(): void {
     const ul = this.eps.querySelector('ul') as HTMLElement;
     for (const b of this.eps.querySelectorAll<HTMLElement>('[data-s]')) b.setAttribute('aria-pressed', String(Number(b.dataset.s) === this.season));
+    // many seasons: the chosen one must not sit below the fold of the season box
+    const box = this.eps.querySelector<HTMLElement>('.seasons');
+    const on = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (box && on && on.offsetTop - box.offsetTop + on.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = on.offsetTop - box.offsetTop;
     setHtml(ul, html`${this.list.filter(e => e.season === this.season).map(e => {
       const now = e.id === this.current;
       const facts = [now ? 'Now playing' : e.played ? 'Watched' : '', e.runtime ? `${e.runtime} min` : ''].filter(Boolean).join(' · ');

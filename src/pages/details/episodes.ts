@@ -14,6 +14,7 @@ import { html, raw } from '../../lib/html';
 import { seenTag } from '../../ui/seen';
 import { ic } from '../common/icons';
 import { ticksToSeconds, watchPath } from '../common/watch';
+import type { DownloadWords } from './downloads';
 import { isGap, type BrowserSeason, type GetAction, type GetPanel } from './missing';
 import { codecName } from './playability';
 import { episodeState, pickInSeason } from './target';
@@ -38,6 +39,7 @@ export interface BrowserOptions {
   /** missing episodes: their picture, what can be done about them, and doing it */
   still(e: Episode): string | undefined;
   panel(e: Episode): GetPanel;
+  download(e: Episode): DownloadWords | undefined;
   get(action: GetAction, e: Episode): Promise<void>;
 }
 
@@ -55,6 +57,10 @@ const aired = (iso: string | undefined): string => {
   const d = iso ? new Date(iso) : null;
   return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 };
+
+/** "4 downloading · 1 stalled · 2 missing": what a season still lacks, by what is happening about it. */
+export const lacking = (g: Pick<BrowserSeason, 'coming' | 'stuck' | 'missing'>): string =>
+  [g.coming ? `${g.coming} downloading` : '', g.stuck ? `${g.stuck} stuck` : '', g.missing ? `${g.missing} missing` : ''].filter(Boolean).join(' · ');
 
 const isUnaired = (e: Episode): boolean => !e.premiered || Date.parse(e.premiered) > Date.now();
 
@@ -145,8 +151,8 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
     const seen = g?.watched ?? 0;
     const where = state.season === 0 ? '' : ` in season ${state.season}`;
     q('.eb-sum').textContent = !g ? '' : !have ? (g.absent ? 'This season is not in the library' : '') : [
-      seen === have ? (g.missing ? `All ${have} here watched${where}` : `All of ${state.season === 0 ? 'the specials' : `season ${state.season}`} watched`) : `${seen} of ${have} watched${where}`,
-      g.missing ? `${g.missing} missing` : '',
+      seen === have ? (lacking(g) ? `All ${have} here watched${where}` : `All of ${state.season === 0 ? 'the specials' : `season ${state.season}`} watched`) : `${seen} of ${have} watched${where}`,
+      lacking(g),
     ].filter(Boolean).join(' · ');
 
     for (const b of el.querySelectorAll<HTMLElement>('#seasontabs [role="tab"]')) {
@@ -162,15 +168,16 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
       (b.querySelector('.eb-sbar i') as HTMLElement).style.transform = `scaleX(${total ? sg.watched / total : 0})`;
       const count = all ? `All ${total} watched` : sg.watched ? `${sg.watched} of ${total} watched` : `${total} ${total === 1 ? 'episode' : 'episodes'}`;
       (b.querySelector('small') as HTMLElement).textContent = sg.absent
-        ? (sg.requested === 'downloading' ? 'Downloading' : sg.requested && sg.requested !== 'declined' ? 'Requested' : 'Not in library')
-        : sg.missing ? `${count} · ${sg.missing} missing` : count;
+        ? (lacking(sg) && (sg.coming || sg.stuck) ? lacking(sg) : sg.requested === 'downloading' ? 'Downloading' : sg.requested && sg.requested !== 'declined' ? 'Requested' : 'Not in library')
+        : lacking(sg) ? `${count} · ${lacking(sg)}` : count;
     }
 
     for (const e of list) {
-      const st = e.missing ? (isUnaired(e) ? 'soon' : 'gone') : episodeState(e);
+      const dl = e.missing ? o.download(e) : undefined;
+      const st = e.missing ? (dl ? dl.kind : isUnaired(e) ? 'soon' : 'gone') : episodeState(e);
       const next = e.id === state.nextUpId;
       const sel = e.id === selected;
-      const label = `Episode ${epNo(e)}, ${e.name}${st === 'watched' ? ', watched' : st === 'part' ? ', part watched' : st === 'gone' ? ', missing' : st === 'soon' ? ', not aired yet' : ''}${next ? ', up next' : ''}`;
+      const label = `Episode ${epNo(e)}, ${e.name}${st === 'watched' ? ', watched' : st === 'part' ? ', part watched' : dl ? `, ${dl.line}` : st === 'gone' ? ', missing' : st === 'soon' ? ', not aired yet' : ''}${next ? ', up next' : ''}`;
       const cell = map.querySelector<HTMLElement>(`[data-pick="${CSS.escape(e.id)}"]`);
       if (cell) {
         cell.dataset.state = st;
@@ -190,14 +197,14 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
       item.querySelector('.th')?.classList.toggle('is-seen', st === 'watched');
       const tag = item.querySelector('.eb-tag') as HTMLElement;
       item.dataset.state = st;
-      const want = st === 'watched' ? 'seen' : next ? 'next' : st === 'gone' || st === 'soon' ? st : '';
+      const want = dl ? `${st}:${dl.tag}` : st === 'watched' ? 'seen' : next ? 'next' : st === 'gone' || st === 'soon' ? st : '';
       if (tag.dataset.k !== want) {
         tag.dataset.k = want;
-        tag.innerHTML = want === 'seen' ? seenTag().value : want === 'next' ? '<span class="eb-up">Up next</span>' : want === 'gone' ? '<span class="eb-up gone">Missing</span>' : want === 'soon' ? '<span class="eb-up soon">Coming</span>' : '';
+        tag.innerHTML = dl ? html`<span class="eb-up ${dl.kind}">${dl.tag}</span>`.value : want === 'seen' ? seenTag().value : want === 'next' ? '<span class="eb-up">Up next</span>' : want === 'gone' ? '<span class="eb-up gone">Missing</span>' : want === 'soon' ? '<span class="eb-up soon">Coming</span>' : '';
       }
       const prog = item.querySelector('.eb-prog') as HTMLElement;
-      prog.hidden = !e.progress;
-      (prog.firstElementChild as HTMLElement).style.width = `${e.progress?.percent ?? 0}%`;
+      prog.hidden = !e.progress && dl?.percent === undefined;
+      (prog.firstElementChild as HTMLElement).style.width = `${e.progress?.percent ?? dl?.percent ?? 0}%`;
       item.querySelector('.eb-go')?.setAttribute('href', playHref(e));
     }
     paintStageState();
@@ -209,11 +216,12 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
     const st = episodeState(e);
     const list = eps();
     const i = list.findIndex(x => x.id === e.id);
+    const dl = e.missing ? o.download(e) : undefined;
     q('.eb-k').innerHTML = html`<span>${seasonName(e.season)}</span><b>Episode ${epNo(e)}</b><span>of ${list.at(-1)?.episodeEnd ?? list.at(-1)?.episode ?? list.length}</span>${e.id === state.nextUpId ? html`<em>Up next</em>` : ''}`.value;
     const bits = [
       e.runtimeMin ? html`<span>${runtime(e.runtimeMin)}</span>` : '',
       e.progress ? html`<span class="left">${runtime(e.progress.remainingMin)} left</span>` : st === 'watched' ? html`<span class="seen">${ic('check')}Watched</span>` : '',
-      e.missing ? html`<span class="gone">${isUnaired(e) ? (aired(e.premiered) ? `Airs ${aired(e.premiered)}` : 'Air date not known') : 'Not in the library'}</span>` : '',
+      dl ? html`<span class="${dl.kind}">${dl.line}</span>` : e.missing ? html`<span class="gone">${isUnaired(e) ? (aired(e.premiered) ? `Airs ${aired(e.premiered)}` : 'Air date not known') : 'Not in the library'}</span>` : '',
       aired(e.premiered) && !(e.missing && isUnaired(e)) ? html`<span>${aired(e.premiered)}</span>` : '',
     ].filter(x => x !== '');
     q('.eb-meta').innerHTML = html`${bits}`.value;
@@ -227,8 +235,8 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
     view.setAttribute('aria-label', e.missing ? `${e.name}, not in the library yet` : `${e.progress ? 'Resume' : 'Play'} episode ${epNo(e)}, ${e.name}`);
     (play.querySelector('span') as HTMLElement).textContent = e.progress ? 'Resume' : st === 'watched' ? 'Watch again' : 'Play';
     const bar = q('.eb-view .eb-prog');
-    bar.hidden = !e.progress;
-    (bar.firstElementChild as HTMLElement).style.width = `${e.progress?.percent ?? 0}%`;
+    bar.hidden = !e.progress && dl?.percent === undefined;
+    (bar.firstElementChild as HTMLElement).style.width = `${e.progress?.percent ?? dl?.percent ?? 0}%`;
     q('.eb-stage').classList.toggle('gone', !!e.missing);
     paintGet(e);
     const w = q('[data-epwatch]');
@@ -245,7 +253,7 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
   function paintGet(e: Episode): void {
     const p: GetPanel = e.missing ? o.panel(e) : { buttons: [], note: '' };
     const host = q('.eb-get');
-    const markup = html`${p.buttons.map((b, i) => html`<button class="btn ${i ? '' : 'primary'}" type="button" data-get="${b.action}" ${b.done ? raw('disabled') : ''}>${ic(b.done ? 'check' : b.action === 'tell' ? 'info' : b.action === 'season' ? 'ask' : 'dl')}<span>${b.label}</span></button>`)}`.value;
+    const markup = html`${p.buttons.map((b, i) => html`<button class="btn ${i || b.quiet ? '' : 'primary'}" type="button" data-get="${b.action}" ${b.done ? raw('disabled') : ''}>${ic(b.done ? 'check' : b.action === 'tell' ? 'info' : b.action === 'season' ? 'ask' : 'dl')}<span>${b.label}</span></button>`)}`.value;
     if (host.dataset.m !== markup) { host.dataset.m = markup; host.innerHTML = markup; }
     q('.eb-note').textContent = p.note;
   }

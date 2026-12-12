@@ -337,7 +337,13 @@ export interface DeleteResult { dryRun: boolean; mode: DeleteMode; ok: boolean; 
 /** The helper service client. Everything degrades silently: `available()` is false when the service is not there. */
 export type EpisodeSearchResult = { ok: true; episodes: number[] } | { ok: false; message: string };
 
+/** Where a missing episode stands in the downloader. 'arrived' = downloaded, the library has not picked it up yet. */
+export type EpisodeDownloadState = 'downloading' | 'importing' | 'arrived' | 'waiting' | 'paused' | 'stalled' | 'blocked' | 'failed';
+export interface EpisodeDownload { episode: number; state: EpisodeDownloadState; percent?: number; minutesLeft?: number }
+
 export interface HelperApi {
+  /** What the season's missing episodes are doing. null when the helper cannot say. */
+  episodeStatus(jellyfinId: string, season: number, signal?: AbortSignal): Promise<EpisodeDownload[] | null>;
   /** Owner only: have Sonarr download these missing episodes. */
   searchEpisodes(input: { jellyfinId: string; season: number; episodes: number[] }): Promise<EpisodeSearchResult>;
   available(): Promise<boolean>;

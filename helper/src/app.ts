@@ -9,7 +9,7 @@ import { clean, HttpError, json, type Ctx, type Deps, type Req, type Res } from 
 import { RateLimiter } from './ratelimit.ts';
 import { calendar } from './routes/calendar.ts';
 import { deleteExecute, deletePlan } from './routes/delete.ts';
-import { searchEpisodes } from './routes/episodes.ts';
+import { episodeStatus, searchEpisodes } from './routes/episodes.ts';
 import { ChatService } from './routes/nutbot.ts';
 import { userStats } from './routes/stats.ts';
 import { tvApk, tvLatest } from './routes/tvapp.ts';
@@ -40,6 +40,7 @@ export function createApp(cfg: Config, deps: Deps): (req: Req) => Promise<Res> {
     '/tv/apk': { method: 'GET', run: tvApk },
     '/stats/user': { method: 'GET', admin: true, run: userStats },
     '/nutbot/chat': { method: 'POST', run: ctx => chat.handle(ctx) },
+    '/episodes/status': { method: 'GET', run: episodeStatus },
     '/episodes/search': { method: 'POST', admin: true, run: searchEpisodes },
     '/delete/plan': { method: 'POST', admin: true, run: deletePlan },
     '/delete/execute': { method: 'POST', admin: true, run: deleteExecute },

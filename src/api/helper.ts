@@ -6,7 +6,7 @@
  */
 import { currentAuthHeader } from './auth';
 import type {
-  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, EpisodeSearchResult, HelperApi, HelperHealth, NutbotReply, NutbotTurn, TvRelease, UpdateCheck, UpdateInfo, UpdateStartResult, UserStats,
+  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, EpisodeDownload, EpisodeSearchResult, HelperApi, HelperHealth, NutbotReply, NutbotTurn, TvRelease, UpdateCheck, UpdateInfo, UpdateStartResult, UserStats,
 } from './desk-types';
 import { ApiError, createHttp, type Http } from './http';
 import { tabStore } from '../lib/storage';
@@ -79,6 +79,13 @@ export class HelperClient implements HelperApi {
     try {
       const r = await this.http<UserStats>('/stats/user', { query: { userId: jellyfinUserId }, timeoutMs: 25_000 });
       return r && typeof r.plays === 'number' ? r : null;
+    } catch { return null; }
+  }
+
+  async episodeStatus(jellyfinId: string, season: number, signal?: AbortSignal): Promise<EpisodeDownload[] | null> {
+    try {
+      const r = await this.http<{ episodes?: EpisodeDownload[] }>('/episodes/status', { query: { jellyfinId, season }, timeoutMs: 20_000, ...(signal ? { signal } : {}) });
+      return Array.isArray(r?.episodes) ? r.episodes : null;
     } catch { return null; }
   }
 

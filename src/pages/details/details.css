@@ -165,6 +165,8 @@
 /* season cartridges: each carries its own progress */
 .dt .eb-seasons { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 0 14px; padding: 2px 0; }
 .dt .eb-seasons::-webkit-scrollbar { display: none; }
+/* with a mouse there is no way to push a sideways strip along, so a long show wraps; touch keeps the swipe */
+@media (hover: hover) and (pointer: fine) { .dt .eb-seasons { flex-wrap: wrap; overflow-x: visible; } }
 .dt .eb-seasons button { flex: 0 0 auto; min-width: 148px; display: grid; gap: 7px; justify-items: stretch; text-align: left; padding: 10px 14px 9px; border-radius: var(--r-ctl) var(--r-ctl) 4px 4px; border: var(--bw) solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
 .dt .eb-seasons button b { font-family: var(--font-read); font-size: 15px; line-height: 1.2; }
 .dt .eb-seasons button small { font-family: var(--font-read); font-size: 12.5px; color: var(--muted); white-space: nowrap; }
@@ -238,6 +240,14 @@
 .dt .eb-it[data-state="gone"] .th, .dt .eb-it[data-state="soon"] .th { border-style: dashed; }
 .dt .eb-it[data-state="gone"] .th img, .dt .eb-it[data-state="soon"] .th img { filter: grayscale(.8) brightness(.55); }
 .dt .eb-up.gone { background: var(--panel); color: var(--text); }
+.dt .eb-meta .coming { color: var(--ok); font-weight: 700; }
+.dt .eb-meta .stuck { color: var(--warn); font-weight: 700; }
+.dt .eb-px[data-state="coming"] { border-color: var(--ok); background: var(--ok-soft); color: var(--text); }
+.dt .eb-px[data-state="stuck"] { border-style: dashed; border-color: var(--warn); background: transparent; color: var(--warn); }
+.dt .eb-it[data-state="coming"] .th, .dt .eb-it[data-state="stuck"] .th { border-style: dashed; }
+.dt .eb-it[data-state="coming"] .th img, .dt .eb-it[data-state="stuck"] .th img { filter: grayscale(.8) brightness(.55); }
+.dt .eb-up.coming { background: var(--panel); color: var(--ok); }
+.dt .eb-up.stuck { background: var(--panel); color: var(--warn); }
 .dt .eb-up.soon { background: rgba(14, 11, 8, .75); color: var(--on-img); }
 
 /* the season as a row of numbered pixels: filled = watched, half = part watched, ring = up next */

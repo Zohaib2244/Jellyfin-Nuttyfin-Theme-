@@ -318,7 +318,8 @@ html.pl-lock, html.pl-lock body { overflow: hidden; }
 .pl-eps.on { transform: none; }
 .pl.has-drawer .pl-osd { display: none; }
 .pl-eps .hd { padding-left: 8px; }
-.pl-eps .seasons { display: flex; gap: 6px; flex: none; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+/* wraps rather than scrolls sideways: a mouse wheel cannot move a sideways strip. A very long show scrolls down. */
+.pl-eps .seasons { display: flex; flex-wrap: wrap; gap: 6px; flex: none; max-height: 142px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--pl-line) transparent; padding: 2px; }
 .pl-eps .seasons button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--pl-hair); background: none; color: var(--pl-muted); font-weight: 700; font-size: 14px; }
 .pl-eps .seasons button[aria-pressed="true"] { background: #f3ecdc; border-color: #f3ecdc; color: #16120d; }
 .pl-eps ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; scrollbar-color: var(--pl-line) transparent; }

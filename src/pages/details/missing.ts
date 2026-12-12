@@ -4,15 +4,20 @@
  * "this is missing" report from everyone else.
  */
 import type { Backend } from '../../api/backend';
-import type { SeasonInfo } from '../../api/desk-types';
+import type { EpisodeDownload, SeasonInfo } from '../../api/desk-types';
 import { tmdbImage } from '../../api';
 import type { Episode, RequestState, Title } from '../../api/types';
+import { downloadWords, type DownloadWords } from './downloads';
 import { findGaps, type Gap } from './gaps';
 import type { SeasonGroup } from './target';
 
 export interface BrowserSeason extends SeasonGroup {
-  /** aired episodes that are not here */
+  /** aired episodes that are not here and that nothing is fetching */
   missing: number;
+  /** not here yet, but on the way */
+  coming: number;
+  /** in the downloader, but not moving */
+  stuck: number;
   /** nothing of this season is in the library */
   absent: boolean;
   /** what has been asked for, for an absent season */
@@ -20,7 +25,7 @@ export interface BrowserSeason extends SeasonGroup {
 }
 
 export type GetAction = 'season' | 'one' | 'all' | 'tell';
-export interface GetButton { action: GetAction; label: string; done?: boolean }
+export interface GetButton { action: GetAction; label: string; done?: boolean; quiet?: boolean }
 export interface GetPanel { buttons: GetButton[]; note: string }
 
 export interface Missing {
@@ -28,6 +33,12 @@ export interface Missing {
   seasons(library: readonly SeasonGroup[]): BrowserSeason[];
   /** find out what a season should contain (once); resolves true when something changed */
   load(season: number): Promise<boolean>;
+  /** this missing episode is in the downloader: what it is doing */
+  download(e: Episode): DownloadWords | undefined;
+  /** something of this season is in the downloader, so it is worth asking again */
+  active(season: number): boolean;
+  /** ask the downloader again; resolves true when something changed */
+  refresh(season: number): Promise<boolean>;
   still(e: Episode): string | undefined;
   panel(e: Episode): GetPanel;
   run(action: GetAction, e: Episode): Promise<void>;
@@ -48,6 +59,19 @@ export function createMissing(o: { backend: Backend; show: Title; owner: boolean
   /** what the person has asked for in this visit, so buttons do not offer it again */
   const asked = new Set<string>();
   const notes = new Map<string, string>();
+  const downloads = new Map<number, Map<number, EpisodeDownload>>();
+  const inQueue = (season: number, episode: number): EpisodeDownload | undefined => downloads.get(season)?.get(episode);
+
+  async function ask(season: number): Promise<boolean> {
+    if (!(found.get(season) ?? []).length) return false;
+    const list = await o.backend.helper.episodeStatus(o.show.id, season, o.signal).catch(() => null);
+    if (!list) return false;
+    const wanted = new Set((found.get(season) ?? []).map(g => g.episode));
+    const next = list.filter(d => wanted.has(d.episode));
+    const changed = JSON.stringify(next) !== JSON.stringify([...(downloads.get(season)?.values() ?? [])]);
+    downloads.set(season, new Map(next.map(d => [d.episode, d])));
+    return changed;
+  }
 
   async function about(): Promise<void> {
     const [detail, health] = await Promise.all([
@@ -78,7 +102,10 @@ export function createMissing(o: { backend: Backend; show: Title; owner: boolean
         const here = (g?.eps ?? []).filter(e => !e.missing);
         const gaps = found.get(n) ?? [];
         const eps = [...here, ...gaps.map(gapEpisode)].sort((a, b) => a.episode - b.episode);
-        return { number: n, eps, watched: here.filter(e => e.played).length, missing: gaps.filter(x => x.aired).length, absent: here.length === 0, requested: info(n)?.state };
+        const queued = gaps.map(x => inQueue(n, x.episode)).filter(d => d !== undefined).map(d => downloadWords(d, o.owner).kind);
+        const coming = queued.filter(k => k === 'coming').length;
+        const stuck = queued.length - coming;
+        return { number: n, eps, watched: here.filter(e => e.played).length, missing: gaps.filter(x => x.aired && !inQueue(n, x.episode)).length, coming, stuck, absent: here.length === 0, requested: info(n)?.state };
       });
     },
 
@@ -89,6 +116,7 @@ export function createMissing(o: { backend: Backend; show: Title; owner: boolean
           await (listing ??= about());
           const known = tmdbId ? await o.backend.seerr.seasonEpisodes(tmdbId, season, o.signal).catch(() => null) : null;
           found.set(season, findGaps(season, o.library().find(g => g.number === season)?.eps ?? [], known, localDay()));
+          await ask(season);
           return true;
         })();
         loading.set(season, p);
@@ -97,8 +125,22 @@ export function createMissing(o: { backend: Backend; show: Title; owner: boolean
     },
 
     still: e => stills.get(e.id),
+    download(e) {
+      const d = isGap(e) || e.missing ? inQueue(e.season, e.episode) : undefined;
+      return d && downloadWords(d, o.owner);
+    },
+    active: season => !!downloads.get(season)?.size,
+    refresh: ask,
 
     panel(e) {
+      const queued = inQueue(e.season, e.episode);
+      const open = (g: Gap): boolean => g.aired && !asked.has(`${g.season}:${g.episode}`) && !inQueue(g.season, g.episode);
+      if (queued) {
+        const left = (found.get(e.season) ?? []).filter(open);
+        const more: GetButton[] = o.owner && canSearch && left.length && o.library().some(g => g.number === e.season && g.eps.some(x => !x.missing))
+          ? [{ action: 'all', label: `Download ${left.length} more missing`, quiet: true }] : [];
+        return { buttons: more, note: downloadWords(queued, o.owner).note };
+      }
       if (!e.premiered || e.premiered.slice(0, 10) > localDay()) return { buttons: [], note: 'It has not aired yet.' };
       const gaps = (found.get(e.season) ?? []).filter(x => x.aired);
       const whole = !o.library().some(g => g.number === e.season && g.eps.some(x => !x.missing));
@@ -109,10 +151,10 @@ export function createMissing(o: { backend: Backend; show: Title; owner: boolean
         return { buttons: [{ action: 'season', label: done ? (state === 'downloading' ? 'Downloading' : 'Season requested') : `Request season ${e.season}`, done }], note };
       }
       if (o.owner && canSearch) {
-        const left = gaps.filter(g => !asked.has(`${g.season}:${g.episode}`));
+        const left = gaps.filter(open);
         const one = asked.has(`${e.season}:${e.episode}`);
         const buttons: GetButton[] = [{ action: 'one', label: one ? 'Sonarr is looking' : 'Download this episode', done: one }];
-        if (gaps.length > 1 && left.length) buttons.push({ action: 'all', label: `Download all ${left.length} missing` });
+        if (left.length > (one ? 0 : 1)) buttons.push({ action: 'all', label: `Download all ${left.length} missing` });
         return { buttons, note };
       }
       if (o.owner) return { buttons: [], note: note || 'Single episodes need the Nuttyfin helper with Sonarr connected.' };
@@ -133,10 +175,11 @@ export function createMissing(o: { backend: Backend; show: Title; owner: boolean
           if (!ok) throw new Error('The report could not be sent. Try again in a moment.');
           asked.add(`tell:${key}`);
         } else {
-          const want = action === 'one' ? [e.episode] : (found.get(e.season) ?? []).filter(g => g.aired && !asked.has(`${g.season}:${g.episode}`)).map(g => g.episode);
+          const want = action === 'one' ? [e.episode] : (found.get(e.season) ?? []).filter(g => g.aired && !asked.has(`${g.season}:${g.episode}`) && !inQueue(g.season, g.episode)).map(g => g.episode);
           const r = await o.backend.helper.searchEpisodes({ jellyfinId: o.show.id, season: e.season, episodes: want });
           if (!r.ok) throw new Error(r.message);
           for (const n of r.episodes) asked.add(`${e.season}:${n}`);
+          await ask(e.season);
           notes.set(e.id, `Sonarr is searching for ${r.episodes.length === 1 ? 'this episode' : `${r.episodes.length} episodes`}. It can take a while to arrive.`);
         }
       } catch (err) {

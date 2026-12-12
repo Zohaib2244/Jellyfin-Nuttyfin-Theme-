@@ -250,10 +250,11 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
         href: cx.href, owner, selectId: focusEp?.id,
         onSeason: n => { season = n; router.replaceQuery({ season: String(n) }); paintGuests(); void ensureDetail(n); void findMissing(n); },
         onToggleWatched: id => void toggleEpWatched(id),
-        still: missing.still, panel: missing.panel, get: missing.run,
+        still: missing.still, panel: missing.panel, download: missing.download, get: missing.run,
       });
       q('#ebHost').replaceWith(browser.el);
       void findMissing(season);
+      followDownloads();
     }
   }
 
@@ -261,6 +262,22 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
   async function findMissing(n: number): Promise<void> {
     await missing.load(n).catch(() => false);
     if (!ctx.signal?.aborted) paintEpisodes();
+  }
+
+  /** While the shown season has something in the downloader, keep its progress current (not in a hidden tab). */
+  let following = 0;
+  function followDownloads(): void {
+    if (following || ctx.signal?.aborted) return;
+    let busy = false;
+    following = window.setInterval(async () => {
+      const n = season;
+      if (busy || document.visibilityState !== 'visible' || !missing.active(n)) return;
+      busy = true;
+      const changed = await missing.refresh(n).catch(() => false);
+      busy = false;
+      if (changed && !ctx.signal?.aborted) paintEpisodes();
+    }, 10_000);
+    ctx.signal?.addEventListener('abort', () => window.clearInterval(following), { once: true });
   }
 
   /** Episodes changed (watched, progress, details arrived): patched in place, nothing is rebuilt. */

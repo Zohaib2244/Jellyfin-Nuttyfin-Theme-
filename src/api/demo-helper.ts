@@ -127,6 +127,7 @@ export function createDemoHelper(ctx: DemoHelperCtx): HelperApi {
         clients: [{ name: 'Chrome', plays: 28 }, { name: 'Jellyfin Android', plays: 9 }],
       };
     },
+    episodeStatus: async () => [],
     searchEpisodes: async input => ({ ok: true, episodes: input.episodes }),
     deletePlan: async (id: string) => {
       if (!ctx.isAdmin()) throw new ApiError(403, 'forbidden', 'Admin only');
