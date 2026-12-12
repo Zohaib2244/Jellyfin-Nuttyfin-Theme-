@@ -55,4 +55,14 @@ export function installImageFallback(root: Document = document): void {
     const t = e.target;
     if (t instanceof HTMLImageElement) { t.classList.add('ok'); t.classList.remove('broken'); }
   }, true);
+  // A picture that finished loading while its card was still being built (off the page) fires no event here: mark it
+  // as the card arrives, or its placeholder would keep animating behind it for ever.
+  if (typeof MutationObserver !== 'function' || !root.body) return;
+  const settle = (img: HTMLImageElement): void => { if (img.complete && img.naturalWidth > 0) img.classList.add('ok'); };
+  new MutationObserver(records => {
+    for (const r of records) for (const n of r.addedNodes) {
+      if (n instanceof HTMLImageElement) settle(n);
+      else if (n instanceof Element) n.querySelectorAll('img').forEach(settle);
+    }
+  }).observe(root.body, { childList: true, subtree: true });
 }

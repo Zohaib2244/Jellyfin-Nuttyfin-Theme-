@@ -186,11 +186,13 @@ a.row2:hover { background: var(--raise); }
 
 /* ── Compact Continue watching (Home) ── */
 .cwm { gap: 8px; }
-.cwl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.cwl li { display: flex; flex: 1 0 56px; min-height: 0; }
-.cwr { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; align-items: center; gap: 12px; min-height: 48px; padding: 4px 6px 4px 4px; border-radius: 10px; border: var(--bw) solid transparent; text-decoration: none; color: var(--text); }
+.cwl { list-style: none; margin: 0; padding: 0 6px 24px 0; display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  /* the list scrolls inside its tile: the row under the edge fades instead of being sliced through */
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent); }
+.cwl li { display: flex; flex: 0 0 auto; }
+.cwr { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; align-items: center; gap: 12px; min-height: 64px; padding: 6px 8px 6px 6px; border-radius: 10px; border: var(--bw) solid transparent; text-decoration: none; color: var(--text); }
 a.cwr:hover { background: var(--raise); }
-.cwr .ph { height: min(100%, 56px); aspect-ratio: 16 / 9; min-height: 40px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); }
+.cwr .ph { width: 92px; height: 52px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); }
 .cwr .ph img { width: 100%; height: 100%; object-fit: cover; }
 .cwr .ph[data-t]::before { font-size: 0; }
 .cwr .w { min-width: 0; font-family: var(--font-read); display: flex; flex-direction: column; gap: 2px; }
@@ -205,7 +207,7 @@ a.cwr:hover { background: var(--raise); }
 .cwr.first .go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .cwr .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cwr .first { flex: none; font: 700 12px/1.5 var(--font-read); padding: 0 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
-@media (max-width: 1099px) { .cwl { overflow: visible; } .cwl li { flex: none; } .cwr .ph { height: 48px; } }
+@media (max-width: 1099px) { .cwl { overflow: visible; padding: 0; -webkit-mask-image: none; mask-image: none; } .cwr .ph { width: 80px; height: 46px; } }
 
 /* ── Strips (Continue watching, picks, moods) ── */
 .sx .tl .cnt { margin-left: 6px; }

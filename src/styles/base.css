@@ -22,23 +22,29 @@ h1, h2, h3 { font-family: var(--font-read); }
 svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 svg.px { shape-rendering: crispEdges; flex: none; }
 
-/* Image fallback: a pixel grid. While a picture loads, a scatter of lit pixels twinkles in steps (opacity only, stops the
-   moment the image arrives; still under reduced motion). A missing picture keeps the grid still, with a dim scatter and its title. */
+/* Image fallback: a pixel grid. While a picture loads, a scatter of lit pixels jumps about in steps (stops the moment the
+   image arrives; still under reduced motion). A missing picture keeps a still, dim scatter and its title.
+   The pixels are background layers, never ::before/::after: cards draw their own gradients with those, and a loading rule
+   on the same pseudo-element made every preview flicker. */
 .ph { --pxc: 8px; position: relative; isolation: isolate; background-color: var(--nested);
   background-image: linear-gradient(var(--panel) 1px, transparent 1px), linear-gradient(90deg, var(--panel) 1px, transparent 1px);
   background-size: var(--pxc) var(--pxc); background-position: -1px -1px; }
-.ph::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; --pxl: color-mix(in srgb, var(--accent) 55%, var(--nested));
-  background:
-    conic-gradient(at 7px 7px, transparent 75%, var(--pxl) 0) 0 0 / 40px 40px,
-    conic-gradient(at 7px 7px, transparent 75%, var(--pxl) 0) 24px 16px / 56px 56px,
-    conic-gradient(at 7px 7px, transparent 75%, color-mix(in srgb, var(--text) 22%, var(--nested)) 0) 8px 32px / 72px 48px,
-    conic-gradient(at 7px 7px, transparent 75%, color-mix(in srgb, var(--accent) 30%, var(--nested)) 0) 48px 8px / 64px 88px;
-  background-repeat: repeat; }
-.ph:has(> img:not(.ok):not(.broken))::after { opacity: .9; animation: px-twinkle 1.6s steps(1, end) infinite; animation-delay: calc(var(--h, 0) * -4ms); }
-.ph:not(:has(> img))::after, .ph:has(> img.broken)::after { opacity: .35; --pxl: color-mix(in srgb, var(--text) 30%, var(--nested)); }
+.ph:where(:not(:has(> img)), :has(> img.broken), :has(> img:not(.ok))) { --pxl: color-mix(in srgb, var(--accent) 42%, var(--nested));
+  background-image:
+    conic-gradient(at 7px 7px, transparent 75%, var(--pxl) 0),
+    conic-gradient(at 7px 7px, transparent 75%, var(--pxl) 0),
+    conic-gradient(at 7px 7px, transparent 75%, color-mix(in srgb, var(--text) 16%, var(--nested)) 0),
+    linear-gradient(var(--panel) 1px, transparent 1px), linear-gradient(90deg, var(--panel) 1px, transparent 1px);
+  background-size: 40px 40px, 56px 56px, 72px 48px, var(--pxc) var(--pxc), var(--pxc) var(--pxc);
+  background-position: 0 0, 24px 16px, 8px 32px, -1px -1px, -1px -1px; }
+.ph:where(:not(:has(> img)), :has(> img.broken)) { --pxl: color-mix(in srgb, var(--text) 11%, var(--nested)); }
+.ph:where(:has(> img:not(.ok):not(.broken))) { animation: px-twinkle 1.6s steps(1, end) infinite; animation-delay: calc(var(--h, 0) * -4ms); }
 @keyframes px-pulse { 0% { opacity: 1; } 50% { opacity: .55; } }
-@keyframes px-twinkle { 0% { opacity: .9; } 25% { opacity: .25; } 50% { opacity: .65; } 75% { opacity: .1; } }
-@media (prefers-reduced-motion: reduce) { .ph:has(> img:not(.ok):not(.broken))::after { animation: none; opacity: .5; } }
+@keyframes px-twinkle {
+  25% { background-position: 16px 8px, 0 32px, 40px 8px, -1px -1px, -1px -1px; }
+  50% { background-position: 8px 24px, 40px 0, 24px 16px, -1px -1px, -1px -1px; }
+  75% { background-position: 32px 16px, 8px 8px, 56px 40px, -1px -1px, -1px -1px; } }
+@media (prefers-reduced-motion: reduce) { .ph:where(:has(> img:not(.ok):not(.broken))) { animation: none; } }
 .ph > img { position: relative; }
 .ph > img.broken { visibility: hidden; }
 /* small pixel loader: one lit square walking round a 2 x 2 grid of dim ones */
