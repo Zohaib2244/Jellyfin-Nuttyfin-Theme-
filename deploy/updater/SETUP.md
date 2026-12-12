@@ -41,6 +41,10 @@ service runs and rejects it). Steps 6–8 are left.
    sudo systemctl enable --now nuttyfin-update.path
    ```
 5. **(Optional) phone alerts:** copy `nuttyfin-update.env.example` to `/etc/nuttyfin-update.env` (mode 600) and fill in.
+**Caddy must serve `/version.json`** from the Nuttyfin folder, or every install fails its health check and rolls
+back (the app also reads it to notice new releases). On avns2 the live site block lists the files it serves:
+`@nuttyfin_document path / /index.html /favicon.svg /version.json` (added 12 December 2026).
+
 6. **First release:** push main to GitHub (`git push origin main`). Wait for the green tick on the repo's
    Actions tab; the release appears under Releases as `v0.1.0`.
 7. **First install, by hand** (the live helper is older than the Update button, so this one time):
