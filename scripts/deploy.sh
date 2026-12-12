@@ -161,7 +161,11 @@ install() {
 
   progress "Unpacking"
   mkdir "$work/x"
-  tar -xzf "$work/$name" -C "$work/x" --no-same-owner --no-same-permissions
+  # Not tar: under the unit's RestrictSUIDSGID=, systemd answers openat2() with "not implemented", and Ubuntu's tar
+  # creates every file with it (the first Update button press failed here). Python's "data" filter also refuses paths
+  # and links that leave the folder, and drops setuid bits and the archive's owners.
+  python3 -c 'import sys, tarfile
+with tarfile.open(sys.argv[1]) as t: t.extractall(sys.argv[2], filter="data")' "$work/$name" "$work/x" || undo "could not unpack the bundle"
   [ "$(cat "$work/x/VERSION" 2>/dev/null)" = "$tag" ] || undo "bundle says it is $(cat "$work/x/VERSION" 2>/dev/null || echo nothing), not $tag"
   [ -f "$work/x/web/index.html" ] && grep -q "\"version\":\"$tag\"" "$work/x/web/version.json" || undo "bundle has no usable web build"
   [ -f "$work/x/helper/src/server.ts" ] || undo "bundle has no helper"
