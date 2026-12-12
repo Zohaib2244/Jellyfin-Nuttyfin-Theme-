@@ -186,6 +186,7 @@ export function createDemoDesk(ctx: DemoDeskCtx): DemoDesk {
       };
     },
     detail,
+    seasonEpisodes: async () => null,
     discover: async (): Promise<SeerrResult[]> => {
       await sleep(120);
       return ctx.search.filter(r => !r.state && !ctx.requests.some(x => x.tmdbId === r.tmdbId)).slice(0, 12);

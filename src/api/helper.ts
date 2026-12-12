@@ -6,7 +6,7 @@
  */
 import { currentAuthHeader } from './auth';
 import type {
-  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, HelperApi, HelperHealth, NutbotReply, NutbotTurn, TvRelease, UpdateCheck, UpdateInfo, UpdateStartResult, UserStats,
+  CalendarEntry, DeleteMode, DeletePlan, DeleteResult, EpisodeSearchResult, HelperApi, HelperHealth, NutbotReply, NutbotTurn, TvRelease, UpdateCheck, UpdateInfo, UpdateStartResult, UserStats,
 } from './desk-types';
 import { ApiError, createHttp, type Http } from './http';
 import { tabStore } from '../lib/storage';
@@ -80,6 +80,13 @@ export class HelperClient implements HelperApi {
       const r = await this.http<UserStats>('/stats/user', { query: { userId: jellyfinUserId }, timeoutMs: 25_000 });
       return r && typeof r.plays === 'number' ? r : null;
     } catch { return null; }
+  }
+
+  async searchEpisodes(input: { jellyfinId: string; season: number; episodes: number[] }): Promise<EpisodeSearchResult> {
+    try {
+      const r = await this.http<{ episodes?: number[] }>('/episodes/search', { method: 'POST', body: input, timeoutMs: 40_000 });
+      return Array.isArray(r?.episodes) ? { ok: true, episodes: r.episodes } : { ok: false, message: 'The helper did not answer properly' };
+    } catch (e) { return { ok: false, message: messageOf(e) ?? 'Could not reach the helper' }; }
   }
 
   deletePlan(jellyfinId: string): Promise<DeletePlan> {

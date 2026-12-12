@@ -22,6 +22,7 @@ import { ticksToSeconds, watchPath, type WatchChoice } from '../common/watch';
 import './details.css';
 import { openRemove, openReport, openTrailer } from './dialogs';
 import { createEpisodeBrowser, type BrowserState, type EpisodeBrowser } from './episodes';
+import { createMissing } from './missing';
 import { openSubFind } from '../common/subfind';
 import { assess, bestVersion, browserCanPlay, defaultAudio, defaultSubtitle, type Assessment } from './playability';
 import { groupSeasons, pickTarget, validPrefs, type PlayPrefs } from './target';
@@ -83,7 +84,8 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
   const firstGroups = groups();
   let season = firstGroups.some(g => g.number === startSeason) && ctx.query.has('season') ? startSeason : (target?.season ?? firstGroups[0]?.number ?? 1);
   let browser: EpisodeBrowser | null = null;
-  const browserState = (): BrowserState => ({ groups: groups(), season, nextUpId: target?.id, detailed: detailed.has(season) });
+  const missing = createMissing({ backend, show: main, owner, library: groups, signal: ctx.signal });
+  const browserState = (): BrowserState => ({ groups: missing.seasons(groups()), season, nextUpId: target?.id, detailed: detailed.has(season) });
 
   /* ── play choices ── */
   const versions = (): readonly MediaVersion[] => playItem?.versions ?? [];
@@ -246,11 +248,19 @@ async function render(ctx: PageContext): Promise<HTMLElement> {
     if (isSeries && groups().length) {
       browser = createEpisodeBrowser(browserState(), {
         href: cx.href, owner, selectId: focusEp?.id,
-        onSeason: n => { season = n; router.replaceQuery({ season: String(n) }); paintGuests(); void ensureDetail(n); },
+        onSeason: n => { season = n; router.replaceQuery({ season: String(n) }); paintGuests(); void ensureDetail(n); void findMissing(n); },
         onToggleWatched: id => void toggleEpWatched(id),
+        still: missing.still, panel: missing.panel, get: missing.run,
       });
       q('#ebHost').replaceWith(browser.el);
+      void findMissing(season);
     }
+  }
+
+  /** What the season should contain arrives a moment after the page; missing episodes then slot into place. */
+  async function findMissing(n: number): Promise<void> {
+    await missing.load(n).catch(() => false);
+    if (!ctx.signal?.aborted) paintEpisodes();
   }
 
   /** Episodes changed (watched, progress, details arrived): patched in place, nothing is rebuilt. */

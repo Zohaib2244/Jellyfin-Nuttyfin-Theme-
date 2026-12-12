@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AudioTrack, Episode, MediaVersion } from '../src/api/types';
 import { ticksToSeconds, watchPath } from '../src/pages/common/watch';
 import { assess, bestVersion, defaultAudio, defaultSubtitle, type CanPlay } from '../src/pages/details/playability';
+import { findGaps } from '../src/pages/details/gaps';
 import { episodeState, groupSeasons, guestStars, pickInSeason, pickTarget, validPrefs } from '../src/pages/details/target';
 import { externalLinks, pickTrailer, youtubeId } from '../src/pages/details/trailer';
 
@@ -160,5 +161,29 @@ describe('episode browser choices', () => {
     expect(pickInSeason(eps, undefined, 'other')?.id).toBe('2');
     expect(pickInSeason([ep('1', { played: true }), ep('2', { played: true })], undefined, undefined)?.id).toBe('1');
     expect(pickInSeason([], undefined, undefined)).toBeUndefined();
+  });
+});
+
+describe('missing episodes', () => {
+  const ep = (episode: number, extra: Partial<Episode> = {}): Episode => ({ id: `e${episode}`, season: 1, episode, missing: false, ...extra }) as Episode;
+  const known = (...n: number[]) => n.map(x => ({ episode: x, name: `N${x}`, airDate: x > 6 ? '2027-01-01' : '2012-10-01' }));
+  const gaps = (have: Episode[], list: ReturnType<typeof known> | null, season = 1) => findGaps(season, have, list, '2026-12-12');
+
+  it('lists what TMDB has and the library lacks, aired or still to come', () => {
+    expect(gaps([ep(1), ep(2), ep(4)], known(1, 2, 3, 4, 7)).map(g => [g.episode, g.aired])).toEqual([[3, true], [7, false]]);
+  });
+  it('a double episode covers both numbers', () => {
+    expect(gaps([ep(1), ep(2, { episodeEnd: 3 }), ep(4)], known(1, 2, 3, 4))).toEqual([]);
+  });
+  it('without TMDB, only the holes between what is here count', () => {
+    expect(gaps([ep(3), ep(6)], null).map(g => g.episode)).toEqual([4, 5]);
+    expect(gaps([], null)).toEqual([]);
+  });
+  it('does not believe a list numbered differently from the library', () => {
+    expect(gaps([ep(26), ep(27), ep(29)], known(1, 2, 3, 4)).map(g => g.episode)).toEqual([28]);
+  });
+  it('leaves specials alone and counts Jellyfin\'s own virtual episodes as missing', () => {
+    expect(gaps([ep(1)], known(1, 2), 0)).toEqual([]);
+    expect(gaps([ep(1), ep(2, { missing: true, name: 'Two', premiered: '2012-10-01T00:00:00Z' })], null).map(g => [g.episode, g.name, g.aired])).toEqual([[2, 'Two', true]]);
   });
 });

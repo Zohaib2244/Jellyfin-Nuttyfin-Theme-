@@ -223,6 +223,23 @@
 .dt .eb-gs small { display: block; font-size: 12px; color: var(--muted); }
 .dt .eb-tech { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--num-ink); overflow-wrap: anywhere; }
 
+/* missing episodes: dashed and dimmed, with a way to get them */
+.dt .eb-acts .eb-get { display: contents; }
+.dt .eb-note { margin: -4px 0 0; font-family: var(--font-read); font-size: 14px; color: var(--muted); }
+.dt .eb-note:empty { display: none; }
+.dt .eb-meta .gone { color: var(--accent); font-weight: 700; }
+.dt .eb-stage.gone { border-style: dashed; }
+.dt .eb-stage.gone .eb-pics img { filter: grayscale(.8) brightness(.55); }
+.dt .eb-seasons button.absent { border-style: dashed; background: transparent; }
+.dt .eb-seasons button.absent[aria-selected="true"] { background: var(--accent-soft); }
+.dt .eb-px[data-state="gone"] { border-style: dashed; border-color: var(--accent); background: transparent; }
+.dt .eb-px[data-state="soon"] { border-style: dotted; background: transparent; opacity: .6; }
+.dt .eb-px[aria-current="true"][data-state] { background: var(--accent); color: var(--accent-ink); opacity: 1; }
+.dt .eb-it[data-state="gone"] .th, .dt .eb-it[data-state="soon"] .th { border-style: dashed; }
+.dt .eb-it[data-state="gone"] .th img, .dt .eb-it[data-state="soon"] .th img { filter: grayscale(.8) brightness(.55); }
+.dt .eb-up.gone { background: var(--panel); color: var(--text); }
+.dt .eb-up.soon { background: rgba(14, 11, 8, .75); color: var(--on-img); }
+
 /* the season as a row of numbered pixels: filled = watched, half = part watched, ring = up next */
 .dt .eb-map { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0 12px; }
 .dt .eb-px { min-width: 34px; height: 34px; padding: 0 6px; border: var(--bw) solid var(--line); border-radius: 4px; background: var(--panel); color: var(--muted); font-family: var(--font-px); font-size: 13px; cursor: pointer; transition: background var(--d-small) var(--ease), border-color var(--d-micro), color var(--d-small), transform var(--d-micro) var(--ease); }

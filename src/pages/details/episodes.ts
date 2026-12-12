@@ -14,12 +14,13 @@ import { html, raw } from '../../lib/html';
 import { seenTag } from '../../ui/seen';
 import { ic } from '../common/icons';
 import { ticksToSeconds, watchPath } from '../common/watch';
+import { isGap, type BrowserSeason, type GetAction, type GetPanel } from './missing';
 import { codecName } from './playability';
-import { episodeState, pickInSeason, type SeasonGroup } from './target';
+import { episodeState, pickInSeason } from './target';
 import { audioShort, subtitleSummary } from './views';
 
 export interface BrowserState {
-  groups: readonly SeasonGroup[];
+  groups: readonly BrowserSeason[];
   season: number;
   /** what Play on the banner opens (tagged "Up next" here) */
   nextUpId: string | undefined;
@@ -34,6 +35,10 @@ export interface BrowserOptions {
   selectId?: string | undefined;
   onSeason(n: number): void;
   onToggleWatched(episodeId: string): void;
+  /** missing episodes: their picture, what can be done about them, and doing it */
+  still(e: Episode): string | undefined;
+  panel(e: Episode): GetPanel;
+  get(action: GetAction, e: Episode): Promise<void>;
 }
 
 export interface EpisodeBrowser {
@@ -46,28 +51,29 @@ export interface EpisodeBrowser {
 const RM = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const seasonName = (n: number): string => (n === 0 ? 'Specials' : `Season ${n}`);
 const epNo = (e: Episode): string => (e.episodeEnd ? `${e.episode}-${e.episodeEnd}` : String(e.episode));
-const still = (e: Episode, width: number): string | null => (e.imageTags.primary ? imageUrl(e.id, 'Primary', { maxWidth: width, tag: e.imageTags.primary }) : null);
 const aired = (iso: string | undefined): string => {
   const d = iso ? new Date(iso) : null;
   return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 };
 
+const isUnaired = (e: Episode): boolean => !e.premiered || Date.parse(e.premiered) > Date.now();
+
 export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): EpisodeBrowser {
   let state = initial;
-  const group = (): SeasonGroup | undefined => state.groups.find(g => g.number === state.season);
+  const group = (): BrowserSeason | undefined => state.groups.find(g => g.number === state.season);
+  const still = (e: Episode, width: number): string | null => (e.imageTags.primary ? imageUrl(e.id, 'Primary', { maxWidth: width, tag: e.imageTags.primary }) : o.still(e) ?? null);
   const eps = (): readonly Episode[] => group()?.eps ?? [];
   let selected: string | undefined = pickInSeason(eps(), o.selectId, state.nextUpId)?.id;
   const current = (): Episode | undefined => eps().find(e => e.id === selected) ?? eps()[0];
 
+  let tabsBuilt = '';
   const el = document.createElement('section');
   el.className = 'section eb';
   el.id = 'episodes';
   el.setAttribute('aria-labelledby', 'h-eps');
-  const multi = initial.groups.length > 1;
   el.innerHTML = html`<div class="sechead"><h2 id="h-eps">Episodes</h2><p class="eb-sum"></p></div>
-    ${multi ? html`<div class="eb-seasons" role="tablist" aria-label="Seasons" id="seasontabs">${initial.groups.map(g => html`<button type="button" role="tab" id="stab-${g.number}" data-season="${g.number}" aria-controls="seasonpanel">
-      <b>${seasonName(g.number)}</b><span class="eb-sbar" aria-hidden="true"><i></i></span><small></small></button>`)}</div>` : ''}
-    <div class="eb-panel" id="seasonpanel" tabindex="-1" ${multi ? raw('role="tabpanel"') : ''}>
+    <div class="eb-seasons" role="tablist" aria-label="Seasons" id="seasontabs"></div>
+    <div class="eb-panel" id="seasonpanel" tabindex="-1">
       <article class="eb-stage">
         <div class="eb-screen">
           <a class="eb-view ph" href="#/"><span class="eb-pics"></span><span class="eb-pl" aria-hidden="true">${ic('play')}</span><span class="eb-prog" aria-hidden="true"><i></i></span></a>
@@ -81,7 +87,9 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
             <p class="eb-meta"></p>
           </div>
           <div class="eb-acts"><a class="btn primary" data-play href="#/">${ic('play')}<span>Play</span></a>
-            <button class="btn" type="button" data-epwatch="" aria-pressed="false">${ic('checkc')}<span>Mark watched</span></button></div>
+            <button class="btn" type="button" data-epwatch="" aria-pressed="false">${ic('checkc')}<span>Mark watched</span></button>
+            <span class="eb-get"></span></div>
+          <p class="eb-note" role="status"></p>
           <p class="eb-ov"></p>
           <div class="eb-more"></div>
         </div></div>
@@ -98,6 +106,19 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
   let built = '';
   let shownStill = '';
   let moreKey = '';
+
+  /** Season tabs: built when the set of seasons changes (a whole missing season can appear a moment later). */
+  function buildTabs(): void {
+    const key = state.groups.map(g => g.number).join();
+    if (key === tabsBuilt) return;
+    tabsBuilt = key;
+    const tabs = q('#seasontabs');
+    const multi = state.groups.length > 1;
+    tabs.hidden = !multi;
+    if (multi) panel.setAttribute('role', 'tabpanel'); else panel.removeAttribute('role');
+    tabs.innerHTML = multi ? html`${state.groups.map(g => html`<button type="button" role="tab" id="stab-${g.number}" data-season="${g.number}" aria-controls="seasonpanel">
+      <b>${seasonName(g.number)}</b><span class="eb-sbar" aria-hidden="true"><i></i></span><small></small></button>`)}`.value : '';
+  }
 
   /* ── the season's map and strip: built once per season, then only patched ── */
   function buildSeason(): void {
@@ -120,8 +141,13 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
   function paintState(): void {
     const list = eps();
     const g = group();
-    const seen = list.filter(e => e.played).length;
-    q('.eb-sum').textContent = !g ? '' : seen === list.length ? `All of ${state.season === 0 ? 'the specials' : `season ${state.season}`} watched` : `${seen} of ${list.length} watched${state.season === 0 ? '' : ` in season ${state.season}`}`;
+    const have = list.filter(e => !e.missing).length;
+    const seen = g?.watched ?? 0;
+    const where = state.season === 0 ? '' : ` in season ${state.season}`;
+    q('.eb-sum').textContent = !g ? '' : !have ? (g.absent ? 'This season is not in the library' : '') : [
+      seen === have ? (g.missing ? `All ${have} here watched${where}` : `All of ${state.season === 0 ? 'the specials' : `season ${state.season}`} watched`) : `${seen} of ${have} watched${where}`,
+      g.missing ? `${g.missing} missing` : '',
+    ].filter(Boolean).join(' · ');
 
     for (const b of el.querySelectorAll<HTMLElement>('#seasontabs [role="tab"]')) {
       const sg = state.groups.find(x => x.number === Number(b.dataset.season));
@@ -129,18 +155,22 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
       const on = sg.number === state.season;
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
-      const total = sg.eps.length;
+      const total = sg.eps.filter(e => !e.missing).length;
       const all = total > 0 && sg.watched >= total;
       b.dataset.done = all ? 'all' : sg.watched > 0 ? 'some' : 'none';
+      b.classList.toggle('absent', sg.absent);
       (b.querySelector('.eb-sbar i') as HTMLElement).style.transform = `scaleX(${total ? sg.watched / total : 0})`;
-      (b.querySelector('small') as HTMLElement).textContent = all ? `All ${total} watched` : sg.watched ? `${sg.watched} of ${total} watched` : `${total} ${total === 1 ? 'episode' : 'episodes'}`;
+      const count = all ? `All ${total} watched` : sg.watched ? `${sg.watched} of ${total} watched` : `${total} ${total === 1 ? 'episode' : 'episodes'}`;
+      (b.querySelector('small') as HTMLElement).textContent = sg.absent
+        ? (sg.requested === 'downloading' ? 'Downloading' : sg.requested && sg.requested !== 'declined' ? 'Requested' : 'Not in library')
+        : sg.missing ? `${count} · ${sg.missing} missing` : count;
     }
 
     for (const e of list) {
-      const st = episodeState(e);
+      const st = e.missing ? (isUnaired(e) ? 'soon' : 'gone') : episodeState(e);
       const next = e.id === state.nextUpId;
       const sel = e.id === selected;
-      const label = `Episode ${epNo(e)}, ${e.name}${st === 'watched' ? ', watched' : st === 'part' ? ', part watched' : ''}${next ? ', up next' : ''}`;
+      const label = `Episode ${epNo(e)}, ${e.name}${st === 'watched' ? ', watched' : st === 'part' ? ', part watched' : st === 'gone' ? ', missing' : st === 'soon' ? ', not aired yet' : ''}${next ? ', up next' : ''}`;
       const cell = map.querySelector<HTMLElement>(`[data-pick="${CSS.escape(e.id)}"]`);
       if (cell) {
         cell.dataset.state = st;
@@ -159,10 +189,11 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
       if (sel) thumb.setAttribute('aria-current', 'true'); else thumb.removeAttribute('aria-current');
       item.querySelector('.th')?.classList.toggle('is-seen', st === 'watched');
       const tag = item.querySelector('.eb-tag') as HTMLElement;
-      const want = st === 'watched' ? 'seen' : next ? 'next' : '';
+      item.dataset.state = st;
+      const want = st === 'watched' ? 'seen' : next ? 'next' : st === 'gone' || st === 'soon' ? st : '';
       if (tag.dataset.k !== want) {
         tag.dataset.k = want;
-        tag.innerHTML = want === 'seen' ? seenTag().value : want === 'next' ? '<span class="eb-up">Up next</span>' : '';
+        tag.innerHTML = want === 'seen' ? seenTag().value : want === 'next' ? '<span class="eb-up">Up next</span>' : want === 'gone' ? '<span class="eb-up gone">Missing</span>' : want === 'soon' ? '<span class="eb-up soon">Coming</span>' : '';
       }
       const prog = item.querySelector('.eb-prog') as HTMLElement;
       prog.hidden = !e.progress;
@@ -178,11 +209,12 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
     const st = episodeState(e);
     const list = eps();
     const i = list.findIndex(x => x.id === e.id);
-    q('.eb-k').innerHTML = html`<span>${seasonName(e.season)}</span><b>Episode ${epNo(e)}</b><span>of ${list.length}</span>${e.id === state.nextUpId ? html`<em>Up next</em>` : ''}`.value;
+    q('.eb-k').innerHTML = html`<span>${seasonName(e.season)}</span><b>Episode ${epNo(e)}</b><span>of ${list.at(-1)?.episodeEnd ?? list.at(-1)?.episode ?? list.length}</span>${e.id === state.nextUpId ? html`<em>Up next</em>` : ''}`.value;
     const bits = [
       e.runtimeMin ? html`<span>${runtime(e.runtimeMin)}</span>` : '',
       e.progress ? html`<span class="left">${runtime(e.progress.remainingMin)} left</span>` : st === 'watched' ? html`<span class="seen">${ic('check')}Watched</span>` : '',
-      aired(e.premiered) ? html`<span>${aired(e.premiered)}</span>` : '',
+      e.missing ? html`<span class="gone">${isUnaired(e) ? (aired(e.premiered) ? `Airs ${aired(e.premiered)}` : 'Air date not known') : 'Not in the library'}</span>` : '',
+      aired(e.premiered) && !(e.missing && isUnaired(e)) ? html`<span>${aired(e.premiered)}</span>` : '',
     ].filter(x => x !== '');
     q('.eb-meta').innerHTML = html`${bits}`.value;
     const view = q<HTMLAnchorElement>('.eb-view');
@@ -197,13 +229,25 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
     const bar = q('.eb-view .eb-prog');
     bar.hidden = !e.progress;
     (bar.firstElementChild as HTMLElement).style.width = `${e.progress?.percent ?? 0}%`;
+    q('.eb-stage').classList.toggle('gone', !!e.missing);
+    paintGet(e);
     const w = q('[data-epwatch]');
+    w.hidden = isGap(e);
     w.dataset.epwatch = e.id;
     w.setAttribute('aria-pressed', String(e.played));
     (w.querySelector('span') as HTMLElement).textContent = e.played ? 'Watched' : 'Mark watched';
     q<HTMLButtonElement>('.eb-arrow.prev').disabled = i <= 0;
     q<HTMLButtonElement>('.eb-arrow.next').disabled = i >= list.length - 1;
     paintMore(e);
+  }
+
+  /** A missing episode's buttons (request the season, download it, tell the owner) and what came of them. */
+  function paintGet(e: Episode): void {
+    const p: GetPanel = e.missing ? o.panel(e) : { buttons: [], note: '' };
+    const host = q('.eb-get');
+    const markup = html`${p.buttons.map((b, i) => html`<button class="btn ${i ? '' : 'primary'}" type="button" data-get="${b.action}" ${b.done ? raw('disabled') : ''}>${ic(b.done ? 'check' : b.action === 'tell' ? 'info' : b.action === 'season' ? 'ask' : 'dl')}<span>${b.label}</span></button>`)}`.value;
+    if (host.dataset.m !== markup) { host.dataset.m = markup; host.innerHTML = markup; }
+    q('.eb-note').textContent = p.note;
   }
 
   /** Guest stars and the file's facts (they arrive a moment after the list). */
@@ -305,6 +349,18 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
     o.onSeason(n);
   }
 
+  let getting = false;
+  async function get(action: GetAction, button: HTMLButtonElement): Promise<void> {
+    const e = current();
+    if (!e || getting) return;
+    getting = true;
+    button.setAttribute('aria-busy', 'true');
+    await o.get(action, e);
+    getting = false;
+    button.removeAttribute('aria-busy');
+    paintState();
+  }
+
   /* ── events ── */
   let swiped = false;
   el.addEventListener('click', ev => {
@@ -316,6 +372,8 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
     if (pick) { select(pick.dataset.pick ?? ''); return; }
     const s = t.closest<HTMLElement>('[data-step]');
     if (s) { step(Number(s.dataset.step)); return; }
+    const g = t.closest<HTMLButtonElement>('[data-get]');
+    if (g) { void get(g.dataset.get as GetAction, g); return; }
     const w = t.closest<HTMLElement>('[data-epwatch]');
     if (w) o.onToggleWatched(w.dataset.epwatch ?? '');
   });
@@ -354,6 +412,7 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
   });
   screen.addEventListener('pointercancel', () => { downX = null; });
 
+  buildTabs();
   buildSeason();
   paintStage(0);
   paintState();
@@ -365,6 +424,7 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
     get selectedId() { return selected; },
     update(next) {
       state = next;
+      buildTabs();
       const list = eps();
       if (!list.some(e => e.id === selected)) selected = pickInSeason(list, undefined, state.nextUpId)?.id;
       if (built !== `${state.season}:${list.map(e => e.id).join()}`) { buildSeason(); reveal(false); }
@@ -372,6 +432,7 @@ export function createEpisodeBrowser(initial: BrowserState, o: BrowserOptions): 
       if (e) {
         q('.eb-words h3').textContent = e.name;
         if (e.overview) q('.eb-ov').textContent = e.overview;
+        if ((still(e, 1280) ?? '') !== shownStill) paintStage(0);
       }
       paintState();
     },

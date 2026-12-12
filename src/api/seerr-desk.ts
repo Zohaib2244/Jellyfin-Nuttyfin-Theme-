@@ -385,6 +385,19 @@ export class SeerrDesk implements SeerrDeskApi {
     } catch { return undefined; }
   }
 
+  async seasonEpisodes(tmdbId: number, season: number, signal?: AbortSignal): Promise<Array<{ episode: number; name: string; overview?: string; airDate?: string; stillPath?: string }> | null> {
+    if (!(await this.available())) return null;
+    try {
+      const d = await this.http<{ episodes?: Array<{ episodeNumber?: number; name?: string; overview?: string; airDate?: string; stillPath?: string }> }>(`/tv/${tmdbId}/season/${season}`, { signal, timeoutMs: 10_000 });
+      return (d.episodes ?? []).flatMap(e => (typeof e.episodeNumber === 'number'
+        ? [{ episode: e.episodeNumber, name: e.name || `Episode ${e.episodeNumber}`, overview: e.overview || undefined, airDate: e.airDate || undefined, stillPath: e.stillPath || undefined }]
+        : []));
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      return null;
+    }
+  }
+
   async detail(mediaType: 'movie' | 'tv', tmdbId: number, signal?: AbortSignal): Promise<SeerrDetail | null> {
     if (!(await this.available())) return null;
     try {

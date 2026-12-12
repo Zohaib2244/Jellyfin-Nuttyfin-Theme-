@@ -25,7 +25,7 @@ const off = (): boolean => typeof location !== 'undefined' && new URLSearchParam
 const hash = (s: string): number => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
 export function createDemoHelper(ctx: DemoHelperCtx): HelperApi {
-  const health: HelperHealth = { ok: true, version: 'demo', features: { calendar: true, nutbot: true, delete: true, deleteEnabled: true, stats: true } };
+  const health: HelperHealth = { ok: true, version: 'demo', features: { calendar: true, nutbot: true, delete: true, deleteEnabled: true, stats: true, episodeSearch: true } };
 
   const plan = (id: string): DeletePlan => {
     const t = ctx.titleById(id);
@@ -127,6 +127,7 @@ export function createDemoHelper(ctx: DemoHelperCtx): HelperApi {
         clients: [{ name: 'Chrome', plays: 28 }, { name: 'Jellyfin Android', plays: 9 }],
       };
     },
+    searchEpisodes: async input => ({ ok: true, episodes: input.episodes }),
     deletePlan: async (id: string) => {
       if (!ctx.isAdmin()) throw new ApiError(403, 'forbidden', 'Admin only');
       await sleep(350);

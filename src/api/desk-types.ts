@@ -243,6 +243,8 @@ export interface SeerrDeskApi {
   approveRequest(id: number, edits?: ApproveEdits): Promise<void>;
   /** Permissions, 4K, quality profiles. null when Seerr is not available. */
   capabilities(): Promise<SeerrCapabilities | null>;
+  /** What one season of a show contains (TMDB, through Seerr). null when it cannot be read. */
+  seasonEpisodes(tmdbId: number, season: number, signal?: AbortSignal): Promise<Array<{ episode: number; name: string; overview?: string; airDate?: string; stillPath?: string }> | null>;
   /** One film/show with season states. null when Seerr does not know it. */
   detail(mediaType: 'movie' | 'tv', tmdbId: number, signal?: AbortSignal): Promise<SeerrDetail | null>;
   /** "Popular right now" for the empty search box. */
@@ -277,7 +279,7 @@ export interface SeerrDeskApi {
 }
 
 /* ── Helper service ── */
-export interface HelperHealth { ok: boolean; version: string; features: { calendar: boolean; nutbot: boolean; delete: boolean; deleteEnabled: boolean; /** person stats from Jellystat (absent on an older helper) */ stats?: boolean } }
+export interface HelperHealth { ok: boolean; version: string; features: { calendar: boolean; nutbot: boolean; delete: boolean; deleteEnabled: boolean; /** person stats from Jellystat (absent on an older helper) */ stats?: boolean; /** download single missing episodes through Sonarr (absent on an older helper) */ episodeSearch?: boolean } }
 
 export interface CalendarEntry {
   kind: 'episode' | 'movie';
@@ -333,7 +335,11 @@ export interface DeleteStepResult { step: 'torrent' | 'arr' | 'jellyfin'; label:
 export interface DeleteResult { dryRun: boolean; mode: DeleteMode; ok: boolean; steps: DeleteStepResult[]; freedBytes?: number }
 
 /** The helper service client. Everything degrades silently: `available()` is false when the service is not there. */
+export type EpisodeSearchResult = { ok: true; episodes: number[] } | { ok: false; message: string };
+
 export interface HelperApi {
+  /** Owner only: have Sonarr download these missing episodes. */
+  searchEpisodes(input: { jellyfinId: string; season: number; episodes: number[] }): Promise<EpisodeSearchResult>;
   available(): Promise<boolean>;
   health(): Promise<HelperHealth | null>;
   /** "On TV this week". [] when the helper or Sonarr is unavailable. */

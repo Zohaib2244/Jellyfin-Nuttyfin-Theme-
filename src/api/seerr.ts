@@ -166,6 +166,7 @@ export class SeerrClient implements SeerrApi {
   // ── phase5-7: begin ── the full Requests page (see seerr-desk.ts)
   capabilities(): ReturnType<SeerrApi['capabilities']> { return this.desk.capabilities(); }
   detail(...a: Parameters<SeerrApi['detail']>): ReturnType<SeerrApi['detail']> { return this.desk.detail(...a); }
+  seasonEpisodes(...a: Parameters<SeerrApi['seasonEpisodes']>): ReturnType<SeerrApi['seasonEpisodes']> { return this.desk.seasonEpisodes(...a); }
   discover(signal?: AbortSignal): ReturnType<SeerrApi['discover']> { return this.desk.discover(signal); }
   requestsPage(...a: Parameters<SeerrApi['requestsPage']>): ReturnType<SeerrApi['requestsPage']> { return this.desk.requestsPage(...a); }
   createRequest(...a: Parameters<SeerrApi['createRequest']>): ReturnType<SeerrApi['createRequest']> { return this.desk.createRequest(...a); }
