@@ -16,6 +16,8 @@ export interface Caps {
   can(mime: string): boolean;
   /** hls.js (MediaSource) or native HLS is available */
   hls: boolean;
+  /** false when the browser says it plays HEVC but draws nothing for 10-bit (Firefox: sound, black picture) */
+  hevc10?: boolean;
 }
 
 export type Quality = 'auto' | 'original' | 'saver';
@@ -81,6 +83,10 @@ export function buildDeviceProfile(caps: Caps, quality: Quality = 'auto'): Devic
         { Condition: 'LessThanEqual', Property: 'VideoBitDepth', Value: '8', IsRequired: false },
         { Condition: 'LessThanEqual', Property: 'VideoLevel', Value: '52', IsRequired: false },
       ] },
+      // Firefox claims HEVC but shows a black picture for 10-bit; with this the server converts to H.264 instead of copying
+      ...(caps.hevc10 === false ? [{ Type: 'Video', Codec: 'hevc', Conditions: [
+        { Condition: 'LessThanEqual', Property: 'VideoBitDepth', Value: '8', IsRequired: false },
+      ] }] : []),
       { Type: 'VideoAudio', Codec: 'aac', Conditions: [{ Condition: 'NotEquals', Property: 'AudioProfile', Value: 'HE-AACv2', IsRequired: false }] },
       { Type: 'VideoAudio', Conditions: [{ Condition: 'LessThanEqual', Property: 'AudioChannels', Value: '8', IsRequired: false }] },
     ],
@@ -96,5 +102,6 @@ export function buildDeviceProfile(caps: Caps, quality: Quality = 'auto'): Devic
 /** The real probe: one throwaway <video> element. */
 export function browserCaps(hlsSupported: boolean): Caps {
   const v = document.createElement('video');
-  return { can: mime => !!v.canPlayType(mime), hls: hlsSupported };
+  const firefox = /firefox\//i.test(navigator.userAgent);
+  return { can: mime => !!v.canPlayType(mime), hls: hlsSupported, hevc10: !firefox };
 }

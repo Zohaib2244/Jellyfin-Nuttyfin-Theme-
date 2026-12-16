@@ -62,6 +62,12 @@ describe('device profile from browser abilities', () => {
     expect(h264?.Conditions.find(c => c.Property === 'VideoBitDepth')?.Value).toBe('8');
   });
 
+  it('Firefox that claims HEVC still gets 10-bit HEVC converted; Safari keeps copying it', () => {
+    const ff = buildDeviceProfile({ ...caps(['avc1', 'hvc1', 'mp4a.40.2']), hevc10: false }).CodecProfiles as Array<{ Codec?: string; Conditions: Array<{ Property: string; Value: string }> }>;
+    expect(ff.find(c => c.Codec === 'hevc')?.Conditions[0]).toMatchObject({ Property: 'VideoBitDepth', Value: '8' });
+    expect((buildDeviceProfile(SAFARI).CodecProfiles as Array<{ Codec?: string }>).some(c => c.Codec === 'hevc')).toBe(false);
+  });
+
   it('lists what the probe says, in a fixed order', () => {
     expect(supportedVideo(CHROME)).toEqual(['h264', 'av1', 'vp9', 'vp8']);
     expect(supportedAudio(SAFARI)).toEqual(['aac', 'mp3', 'ac3', 'eac3', 'flac']);
